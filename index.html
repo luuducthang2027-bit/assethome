@@ -98,6 +98,7 @@ svg{display:block}
 .qa{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;background:#fff;border-radius:8px;color:var(--ink);font-size:14px;font-weight:600}
 .qa:hover{background:var(--orange-pale)}
 .qa span{flex:1}
+.qa .lock-tag{flex:none}
 
 .sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sec-h h2{margin:0;font-size:18px;font-weight:700}
@@ -117,6 +118,10 @@ svg{display:block}
 .tx b{font-size:14px;font-weight:600}
 .tx small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .soon-tag{font-size:11px;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:999px;white-space:nowrap;font-style:normal}
+.locked .ic,.locked .tx{opacity:.5}
+.lock-tag{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);width:26px;height:26px;padding:0;flex:none;border-radius:999px;white-space:nowrap;font-style:normal}
+.app.locked .sq{opacity:.4;filter:grayscale(1)}
+.app.locked i{background:var(--muted)}
 .pin{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;flex:none;margin-right:6px;border-radius:8px}
 .pin:hover{background:var(--orange-chip)}
 .empty{padding:24px;text-align:center;color:var(--muted);font-size:14px;background:#fff;border:1px dashed #D6D3D1;border-radius:12px}
@@ -450,13 +455,15 @@ var state = {view:'apps', group:'all', q:'', tab:'home'};
 var pins = store('qlts_pins') || DEFAULT_PINS.slice();
 function savePins(){ store('qlts_pins',pins); }
 function match(a){ if(!state.q) return true; return norm(a.name+' '+a.desc).indexOf(norm(state.q))>-1; }
-function href(a){ return a.url ? esc(a.url) : '#'; }
-function soonAttr(a){ return a.url ? '' : ' data-soon="1"'; }
+var LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function href(a){ return (a.url && canUse(a)) ? esc(a.url) : '#'; }
+function soonAttr(a){ if(!canUse(a)) return ' data-locked="'+a.id+'"'; return a.url ? '' : ' data-soon="1"'; }
+function tailTag(a){ if(!canUse(a)) return '<span class="lock-tag" title="Chưa được cấp quyền">'+LOCK+'<span class="sr">Chưa được cấp quyền</span></span>'; return a.url ? CHEV : '<span class="soon-tag">Sắp có</span>'; }
 function helloText(){ var h=new Date().getHours(); return h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'; }
 
 function rowHtml(a){
   var on=pins.indexOf(a.id)>-1;
-  return '<div class="row"><a href="'+href(a)+'"'+soonAttr(a)+'><span class="ic">'+svg(ICON[a.id],'#C2410C')+'</span><span class="tx"><b>'+esc(a.name)+'</b><small>'+esc(a.desc)+'</small></span>'+(a.url?CHEV:'<span class="soon-tag">Sắp có</span>')+'</a>'+
+  return '<div class="row'+(canUse(a)?'':' locked')+'"><a href="'+href(a)+'"'+soonAttr(a)+'><span class="ic">'+svg(ICON[a.id],'#C2410C')+'</span><span class="tx"><b>'+esc(a.name)+'</b><small>'+esc(a.desc)+'</small></span>'+tailTag(a)+'</a>'+
     '<button type="button" class="pin" data-pin="'+a.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Bỏ ghim ':'Ghim ')+esc(a.name)+'">'+(on?STAR_ON:STAR_OFF)+'</button></div>';
 }
 
@@ -466,7 +473,7 @@ function render(){
 }
 
 function renderDeskNav(){
-  var apps=myApps();
+  var apps=APPS;
   var h='<button type="button" data-g="all" class="'+(state.view==='apps'&&state.group==='all'?'on':'')+'">Trang chủ<span>'+apps.length+'</span></button>';
   GROUPS.forEach(function(g){ var n=apps.filter(function(a){return a.g===g.id;}).length; if(!n) return;
     h+='<button type="button" data-g="'+g.id+'" class="'+(state.view==='apps'&&state.group===g.id?'on':'')+'">'+esc(g.name)+'<span>'+n+'</span></button>'; });
@@ -489,14 +496,14 @@ function renderDeskMain(){
   if(state.view==='import'){ m.innerHTML=importHtml('d'); afterImportRender(m); return; }
   if(state.view==='users'){ m.innerHTML=usersHtml(); loadUsers(m); return; }
   if(state.view==='password'){ m.innerHTML=passwordHtml(); return; }
-  var apps=myApps(), u=session.user;
+  var apps=APPS, mine=myApps().length, u=session.user;
   var h='';
   if(!state.q){
-    var q=''; pins.map(byId).filter(function(a){return a&&canUse(a);}).slice(0,4).forEach(function(a){
-      q+='<a class="qa" href="'+href(a)+'"'+soonAttr(a)+'>'+svg(ICON[a.id],'#C2410C',20,1.9)+'<span>'+esc(a.name)+'</span>'+(a.url?CHEV:'<em class="soon-tag">Sắp có</em>')+'</a>'; });
+    var q=''; pins.map(byId).filter(function(a){return a;}).slice(0,4).forEach(function(a){
+      q+='<a class="qa" href="'+href(a)+'"'+soonAttr(a)+'>'+svg(ICON[a.id],'#C2410C',20,1.9)+'<span>'+esc(a.name)+'</span>'+tailTag(a)+'</a>'; });
     if(!q) q='<p style="margin:0;font-size:14px">Chưa ghim ứng dụng nào — bấm ☆ ở danh sách bên dưới.</p>';
     h+='<section class="hero"><span class="ring" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>'+
-       '<div class="hero-l"><span class="eyebrow">Hệ thống ứng dụng nội bộ</span><h1>'+helloText()+', '+esc(u.name||u.username)+'</h1><p>Bạn có quyền dùng '+apps.length+' ứng dụng'+(canImport()?' và import dữ liệu cho các tool':'')+'.</p></div>'+
+       '<div class="hero-l"><span class="eyebrow">Hệ thống ứng dụng nội bộ</span><h1>'+helloText()+', '+esc(u.name||u.username)+'</h1><p>Bạn được cấp quyền '+mine+'/'+apps.length+' ứng dụng'+(canImport()?' và được import dữ liệu cho các tool':'')+'. Ứng dụng có biểu tượng khóa cần xin quyền từ Phòng QLTS.</p></div>'+
        '<div class="hero-r"><span class="eyebrow">Truy cập nhanh</span><div style="display:flex;flex-direction:column;gap:10px">'+q+'</div></div></section>';
   }
   var cols='';
@@ -505,19 +512,19 @@ function renderDeskMain(){
     var list=apps.filter(function(a){return a.g===g.id&&match(a);}); if(!list.length) return;
     cols+='<div class="panel"><div class="panel-h"><b>'+esc(g.name)+'</b><span class="chip">'+list.length+' ứng dụng</span></div>'+list.map(rowHtml).join('')+'</div>';
   });
-  var title = state.q ? 'Kết quả tìm “'+esc(state.q)+'”' : (state.group==='all'?'Ứng dụng của bạn':esc(byGroup(state.group).name));
+  var title = state.q ? 'Kết quả tìm “'+esc(state.q)+'”' : (state.group==='all'?'Tất cả ứng dụng':esc(byGroup(state.group).name));
   h+='<section style="display:flex;flex-direction:column;gap:14px"><div class="sec-h"><h2>'+title+'</h2><small>Bấm ☆ để ghim lên Truy cập nhanh</small></div>'+
-     '<div class="cols">'+(cols||'<div class="empty">'+(apps.length?'Không tìm thấy ứng dụng phù hợp.':'Tài khoản chưa được cấp quyền ứng dụng nào — liên hệ Phòng QLTS.')+'</div>')+'</div></section>';
+     '<div class="cols">'+(cols||'<div class="empty">Không tìm thấy ứng dụng phù hợp.</div>')+'</div></section>';
   h+='<p class="foot">© '+new Date().getFullYear()+' Natcom Haiti · Phòng Quản lý tài sản</p>';
   m.innerHTML=h;
 }
 
 function tile(a,i){
-  return '<a class="app'+(a.url?'':' soon')+'" href="'+href(a)+'"'+soonAttr(a)+'><span class="sq '+(i%2?'soft':'solid')+'">'+svg(ICON[a.id],i%2?'#C2410C':'#FFFFFF',24)+'</span><b>'+esc(a.name)+'</b>'+(a.url?'':'<i>Sắp có</i>')+'</a>';
+  var ok=canUse(a); return '<a class="app'+(!ok?' locked':(a.url?'':' soon'))+'" href="'+href(a)+'"'+soonAttr(a)+'><span class="sq '+(i%2?'soft':'solid')+'">'+svg(ICON[a.id],i%2?'#C2410C':'#FFFFFF',24)+'</span><b>'+esc(a.name)+'</b>'+(!ok?'<i>Khóa</i>':(a.url?'':'<i>Sắp có</i>'))+'</a>';
 }
 function renderMob(){
   $('mHello').textContent = helloText()+', '+(session.user.name||session.user.username);
-  var s=$('mSheet'), apps=myApps(), h='';
+  var s=$('mSheet'), apps=APPS, h='';
   document.querySelectorAll('.tabs button').forEach(function(b){ var t=b.getAttribute('data-tab'); b.classList.toggle('on', t===state.tab || (t==='account' && /^(import|users|password)$/.test(state.tab))); });
   if(state.tab==='import'){ s.innerHTML=backBtn()+importHtml('m'); afterImportRender(s); return; }
   if(state.tab==='users'){ s.innerHTML=backBtn()+usersHtml(); loadUsers(s); return; }
@@ -533,11 +540,11 @@ function renderMob(){
     var sorted=apps.slice().sort(function(x,y){return (pins.indexOf(y.id)>-1)-(pins.indexOf(x.id)>-1);}).filter(match);
     h+='<section class="m-sec"><h2>Chọn ứng dụng để ghim</h2><p class="m-note">Bấm ☆ để ghim — ứng dụng đã ghim hiện ở đầu Trang chủ.</p></section><div>'+sorted.map(rowHtml).join('')+'</div>';
   } else {
-    var pinned=pins.map(byId).filter(function(a){return a&&canUse(a)&&match(a);});
+    var pinned=pins.map(byId).filter(function(a){return a&&match(a);});
     if(pinned.length&&!state.q) h+='<section class="m-sec"><h2>Đã ghim</h2><div class="grid4">'+pinned.map(tile).join('')+'</div></section>';
     GROUPS.forEach(function(g){ var list=apps.filter(function(a){return a.g===g.id&&match(a);}); if(!list.length) return;
       h+='<section class="m-sec"><h2>'+esc(g.name)+'</h2><div class="grid4">'+list.map(tile).join('')+'</div></section>'; });
-    if(!h) h='<p class="m-note" style="text-align:center;padding:20px 0">'+(apps.length?'Không tìm thấy ứng dụng phù hợp.':'Tài khoản chưa được cấp quyền ứng dụng nào.')+'</p>';
+    if(!h) h='<p class="m-note" style="text-align:center;padding:20px 0">Không tìm thấy ứng dụng phù hợp.</p>';
   }
   h+='<p class="m-note" style="text-align:center">© '+new Date().getFullYear()+' Natcom Haiti · Phòng QLTS</p>';
   s.innerHTML=h;
@@ -762,6 +769,7 @@ function handleErr(e, quiet){
 }
 document.addEventListener('click', function(e){
   var el;
+  if((el=e.target.closest('[data-locked]'))){ e.preventDefault(); var la=byId(el.getAttribute('data-locked')); toast('Bạn không có quyền dùng “'+(la?la.name:'')+'”. Liên hệ admin Phòng QLTS để được cấp quyền.'); return; }
   if((el=e.target.closest('[data-soon]'))){ e.preventDefault(); toast('Ứng dụng này chưa gắn link — liên hệ Phòng QLTS.'); return; }
   if((el=e.target.closest('[data-act]'))){
     var act=el.getAttribute('data-act');
