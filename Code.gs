@@ -19,7 +19,7 @@ var ADMIN_USERNAME = 'admin';
 var ADMIN_PASSWORD_INIT = 'DoiMatKhau@2026';   // ĐỔI trước khi chạy setup(), đăng nhập xong đổi lại trong trang
 var SESSION_DAYS = 180;
 
-var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog';
+var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage';
 var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin'];
 
 /* ---------------- Cài đặt lần đầu ---------------- */
@@ -28,6 +28,7 @@ function setup() {
   ensureSheet_(SH_USERS, USER_COLS);
   ensureSheet_(SH_SESS, ['token','username','created','expires']);
   ensureSheet_(SH_LOG, ['time','user','type','typeName','file','rows','status','note','batch']);
+  ensureSheet_(SH_USAGE, ['username','app','count','last']);
   if (!findUser_(ADMIN_USERNAME)) {
     var salt = Utilities.getUuid();
     sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, ADMIN_PASSWORD_INIT), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
@@ -50,7 +51,8 @@ function doPost(e) {
     var me = auth_(b.token);
     if (!me) return json_({ ok: false, auth: true, error: 'Phiên đăng nhập đã hết hạn' });
 
-    if (a === 'me') return json_({ ok: true, user: pub_(me) });
+    if (a === 'me') return json_({ ok: true, user: withUsage_(me) });
+    if (a === 'trackOpen') { lock.waitLock(10000); return json_(trackOpen_(me, b.app)); }
     if (a === 'logout') { deleteSession_(b.token); return json_({ ok: true }); }
     if (a === 'changePassword') return json_(changePassword_(me, b));
     if (a === 'checkApp') return json_({ ok: true, allowed: canUse_(me, b.app), user: pub_(me) }); // để các tool kiểm tra quyền
@@ -90,7 +92,7 @@ function login_(b) {
   sheet_(SH_SESS).appendRow([token, u.username, now, exp]);
   sheet_(SH_USERS).getRange(u._row, USER_COLS.indexOf('lastLogin') + 1).setValue(now);
   cleanSessions_();
-  return { ok: true, token: token, user: pub_(u) };
+  return { ok: true, token: token, user: withUsage_(u) };
 }
 function auth_(token) {
   if (!token) return null;
@@ -125,6 +127,28 @@ function changePassword_(me, b) {
   var salt = Utilities.getUuid();
   var sh = sheet_(SH_USERS);
   sh.getRange(me._row, 2, 1, 2).setValues([[salt, hash_(salt, b.newPassword)]]);
+  return { ok: true };
+}
+
+/* ---------------- Thói quen truy cập ---------------- */
+function usage_(username) {
+  var data = sheet_(SH_USAGE).getDataRange().getValues(), out = {};
+  for (var i = 1; i < data.length; i++) if (data[i][0] === username)
+    out[data[i][1]] = { n: Number(data[i][2]) || 0, last: data[i][3] ? new Date(data[i][3]).getTime() : 0 };
+  return out;
+}
+function withUsage_(u) { var p = pub_(u); p.usage = usage_(u.username); return p; }
+function trackOpen_(me, app) {
+  app = String(app || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+  if (!app) return { ok: false, error: 'Thiếu mã ứng dụng' };
+  var sh = sheet_(SH_USAGE), data = sh.getDataRange().getValues(), now = new Date();
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][0] === me.username && data[i][1] === app) {
+      sh.getRange(i + 1, 3, 1, 2).setValues([[(Number(data[i][2]) || 0) + 1, now]]);
+      return { ok: true };
+    }
+  }
+  sh.appendRow([me.username, app, 1, now]);
   return { ok: true };
 }
 

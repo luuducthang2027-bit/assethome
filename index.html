@@ -199,6 +199,29 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ===== CHÂM NGÔN HAITI ===== */
+.prov{position:relative;display:flex;flex-direction:column;gap:6px;margin:4px 0 2px;cursor:pointer;max-width:540px;border:0;background:none;padding:0;color:#fff;text-align:left;font:inherit}
+.prov-tag{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
+.prov-ht{font-size:22px;font-weight:800;font-style:italic;line-height:1.4;perspective:400px}
+.prov-w{display:inline-block;white-space:nowrap}
+.prov-l{display:inline-block;opacity:0;transform-origin:50% 80%;will-change:transform;
+  animation:var(--fx) .8s cubic-bezier(.2,.9,.3,1.25) var(--d) both, pColor 7s ease-in-out var(--cd) infinite, pBob 3.2s ease-in-out var(--bd) infinite}
+.prov.still .prov-l{opacity:1;animation:pColor 7s ease-in-out var(--cd0) infinite, pBob 3.2s ease-in-out var(--bd0) infinite}
+.prov-vi{font-size:14px;line-height:1.45;opacity:0;animation:pFade .7s ease var(--vd) forwards}
+.prov.still .prov-vi{opacity:1;animation:none}
+.m-hi .prov-ht{font-size:18px}
+.m-hi .prov-vi{font-size:13px}
+@keyframes pDrop{0%{opacity:0;transform:translateY(-70px) rotate(-25deg)}55%{opacity:1;transform:translateY(10px) rotate(4deg)}75%{transform:translateY(-6px)}100%{opacity:1;transform:none}}
+@keyframes pZoom{0%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes pFlip{0%{opacity:0;transform:rotateY(100deg) rotateZ(-10deg) translateY(14px)}100%{opacity:1;transform:none}}
+@keyframes pFly{0%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.3)}70%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes pWave{0%{opacity:0;transform:translateY(26px) scaleY(.4)}50%{opacity:1;transform:translateY(-12px) scaleY(1.2)}100%{opacity:1;transform:none}}
+@keyframes pSpin{0%{opacity:0;transform:rotate(-540deg) scale(0)}100%{opacity:1;transform:none}}
+@keyframes pColor{0%,100%{color:#FFFFFF}30%{color:#FFE79A}60%{color:#FFD3BC}80%{color:#FFF4D6}}
+@keyframes pBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.08)}}
+@keyframes pFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.prov-l,.prov-vi{animation:none!important;opacity:1!important;transform:none!important}}
+
 @media (max-width:860px){
   .desk{display:none!important} .mob{display:block}
   .login-copy h1{font-size:30px} .login-copy{text-align:left}
@@ -263,7 +286,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
       <span class="m-brand"><span class="m-logo">QL</span>NATCOM</span>
       <button type="button" class="m-av" id="mAv" data-tab="account" aria-label="Tài khoản">?</button>
     </div>
-    <div class="m-hi"><span id="mHello">Xin chào</span><h1>Cổng ứng dụng QLTS</h1></div>
+    <div class="m-hi"><span id="mHello">Xin chào</span><h1>Cổng ứng dụng QLTS</h1><div id="mProv" style="margin-top:8px"></div></div>
     <label class="m-search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <span class="sr">Tìm ứng dụng</span>
@@ -432,7 +455,9 @@ function showApp(){
   var u=session.user, ini=(u.name||u.username).trim().split(/\s+/).slice(-1)[0].charAt(0)||'?';
   $('dAv').textContent=ini; $('mAv').textContent=ini; $('dName').textContent=u.name||u.username;
   $('dRole').textContent = u.role==='admin' ? 'Quản trị viên' : (u.canImport ? 'Người dùng · được import' : 'Người dùng');
+  loadUsage();
   render();
+  if(!provState.started){ provState.started=true; playProv(); }
 }
 $('loginForm').addEventListener('submit', function(e){
   e.preventDefault();
@@ -453,11 +478,93 @@ function logout(){
    ===================================================================== */
 var state = {view:'apps', group:'all', q:'', tab:'home'};
 var pins = store('qlts_pins') || DEFAULT_PINS.slice();
+
+/* =====================================================================
+   THÓI QUEN TRUY CẬP — đếm số lần mở từng tool (lưu máy + Google Sheet),
+   tool hay dùng gần đây tự lên đầu. Điểm giảm một nửa sau mỗi 14 ngày.
+   ===================================================================== */
+var usage = {};
+function usageKey(){ return 'qlts_usage_'+(session?session.user.username:''); }
+function loadUsage(){
+  usage = store(usageKey()) || {};
+  var srv = session && session.user.usage || {};
+  Object.keys(srv).forEach(function(id){ var a=usage[id]||{n:0,last:0}, b=srv[id];
+    usage[id] = {n: Math.max(a.n||0, b.n||0), last: Math.max(a.last||0, b.last||0)}; });
+  store(usageKey(), usage);
+}
+function score(id){ var u=usage[id]; if(!u||!u.n) return 0; var days=(Date.now()-(u.last||0))/864e5; return u.n*Math.pow(0.5, Math.max(0,days)/14); }
+function sortApps(list){ return list.slice().sort(function(a,b){ return (canUse(b)-canUse(a)) || (score(b.id)-score(a.id)) || (APPS.indexOf(a)-APPS.indexOf(b)); }); }
+function quickList(max){
+  var out = pins.map(byId).filter(Boolean);
+  sortApps(APPS).forEach(function(a){ if(out.length<max && out.indexOf(a)<0 && canUse(a) && a.url && score(a.id)>0) out.push(a); });
+  return out.slice(0,max);
+}
+function trackOpen(id){
+  var u = usage[id] || {n:0,last:0}; u.n++; u.last=Date.now(); usage[id]=u; store(usageKey(), usage);
+  if(!API_URL || !session) return;
+  var body = JSON.stringify({action:'trackOpen', token:session.token, app:id});
+  try{ if(navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body],{type:'text/plain;charset=utf-8'}))) return; }catch(e){}
+  try{ fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body,keepalive:true}); }catch(e){}
+}
+
+/* =====================================================================
+   CHÂM NGÔN HAITI — mỗi lần truy cập một câu và một kiểu hiệu ứng khác.
+   Bấm vào câu để đổi câu khác. (Dịch tiếng Việt mang tính diễn ý.)
+   ===================================================================== */
+var PROVERBS = [
+  ['Piti piti zwazo fè nich li.', 'Từng chút một, chim cũng làm xong tổ.'],
+  ['Men anpil, chay pa lou.', 'Nhiều tay góp sức thì gánh không nặng.'],
+  ['Dèyè mòn gen mòn.', 'Sau núi này còn có núi khác.'],
+  ['Sa ou plante, se li ou rekòlte.', 'Gieo gì thì gặt nấy.'],
+  ['Mache chache pa janm dòmi san soupe.', 'Người chịu khó đi tìm không bao giờ đi ngủ với bụng đói.'],
+  ['Sak vid pa kanpe.', 'Bao rỗng thì không đứng vững.'],
+  ['Wòch nan dlo pa konnen doulè wòch nan solèy.', 'Đá dưới nước không hiểu nỗi khổ của đá phơi nắng.'],
+  ['Kreyon Bondye pa gen gòm.', 'Bút chì của Trời không có cục tẩy.'],
+  ['Chak jou pa Dimanch.', 'Không phải ngày nào cũng là Chủ nhật.'],
+  ['Lespwa fè viv.', 'Hy vọng giúp ta sống.'],
+  ['Bay kou bliye, pote mak sonje.', 'Người đánh thì quên, người mang sẹo thì nhớ.'],
+  ['Kay koule twonpe solèy, men li pa twonpe lapli.', 'Nhà dột lừa được nắng, nhưng không lừa được mưa.'],
+  ['Tout moun se moun.', 'Ai cũng là con người, đáng được tôn trọng.']
+];
+var FX = ['pDrop','pWave','pZoom','pFly','pFlip','pSpin'];
+var provState = (function(){
+  var v = store('qlts_prov_visit'); v = (typeof v==='number') ? v+1 : Math.floor(Math.random()*PROVERBS.length);
+  store('qlts_prov_visit', v);
+  return {i: v % PROVERBS.length, fx: FX[(v*5+3) % FX.length], played:false, timer:null};
+})();
+function provHtml(){
+  var p = PROVERBS[provState.i], k = 0, step = 0.045, words = p[0].split(' ');
+  var total = (p[0].replace(/ /g,'').length)*step + 0.8;
+  var html = words.map(function(w){
+    return '<span class="prov-w">'+Array.from(w).map(function(ch){
+      var d=k*step, x=(Math.round(Math.sin(k*7.3)*120))+'px', y=(Math.round(Math.cos(k*3.1)*80)-40)+'px', r=(Math.round(Math.sin(k*2.7)*180))+'deg';
+      var st='--fx:'+provState.fx+';--d:'+d.toFixed(2)+'s;--cd:'+(total+k*0.09).toFixed(2)+'s;--bd:'+(total+k*0.08).toFixed(2)+'s;--cd0:'+(k*0.09).toFixed(2)+'s;--bd0:'+(k*0.08).toFixed(2)+'s;--x:'+x+';--y:'+y+';--r:'+r;
+      k++; return '<span class="prov-l" style="'+st+'">'+esc(ch)+'</span>';
+    }).join('')+'</span>';
+  }).join(' ');
+  return '<button type="button" class="prov'+(provState.played?' still':'')+'" data-act="nextProv" aria-label="Châm ngôn Haiti: '+esc(p[0])+' — '+esc(p[1])+'. Bấm để đổi câu khác.">'+
+    '<span class="prov-tag" aria-hidden="true">Pwovèb ayisyen · Châm ngôn Haiti</span>'+
+    '<span class="prov-ht" aria-hidden="true">“'+html+'”</span>'+
+    '<span class="prov-vi" aria-hidden="true" style="--vd:'+(provState.played?0:total).toFixed(2)+'s">'+esc(p[1])+'</span></button>';
+}
+function provDuration(){ return (PROVERBS[provState.i][0].replace(/ /g,'').length*0.045 + 1.6)*1000; }
+function playProv(){
+  provState.played = false; clearTimeout(provState.timer);
+  var m=$('mProv'); if(m) m.innerHTML = provHtml();
+  var d=document.querySelector('#dMain .prov-slot'); if(d) d.innerHTML = provHtml();
+  provState.timer = setTimeout(function(){ provState.played = true; }, provDuration());
+}
+function nextProv(){
+  provState.i = (provState.i+1) % PROVERBS.length;
+  var v=store('qlts_prov_visit'); store('qlts_prov_visit', (typeof v==='number'?v:0)+1);
+  provState.fx = FX[(FX.indexOf(provState.fx)+1) % FX.length];
+  playProv();
+}
 function savePins(){ store('qlts_pins',pins); }
 function match(a){ if(!state.q) return true; return norm(a.name+' '+a.desc).indexOf(norm(state.q))>-1; }
 var LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function href(a){ return (a.url && canUse(a)) ? esc(a.url) : '#'; }
-function soonAttr(a){ if(!canUse(a)) return ' data-locked="'+a.id+'"'; return a.url ? '' : ' data-soon="1"'; }
+function soonAttr(a){ if(!canUse(a)) return ' data-locked="'+a.id+'"'; return a.url ? ' data-app="'+a.id+'"' : ' data-soon="1"'; }
 function tailTag(a){ if(!canUse(a)) return '<span class="lock-tag" title="Chưa được cấp quyền">'+LOCK+'<span class="sr">Chưa được cấp quyền</span></span>'; return a.url ? CHEV : '<span class="soon-tag">Sắp có</span>'; }
 function helloText(){ var h=new Date().getHours(); return h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'; }
 
@@ -499,21 +606,21 @@ function renderDeskMain(){
   var apps=APPS, mine=myApps().length, u=session.user;
   var h='';
   if(!state.q){
-    var q=''; pins.map(byId).filter(function(a){return a;}).slice(0,4).forEach(function(a){
+    var q=''; quickList(4).forEach(function(a){
       q+='<a class="qa" href="'+href(a)+'"'+soonAttr(a)+'>'+svg(ICON[a.id],'#C2410C',20,1.9)+'<span>'+esc(a.name)+'</span>'+tailTag(a)+'</a>'; });
-    if(!q) q='<p style="margin:0;font-size:14px">Chưa ghim ứng dụng nào — bấm ☆ ở danh sách bên dưới.</p>';
+    if(!q) q='<p style="margin:0;font-size:14px">Chưa có ứng dụng — bấm ☆ để ghim, hoặc cứ dùng, tool hay mở sẽ tự hiện ở đây.</p>';
     h+='<section class="hero"><span class="ring" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>'+
-       '<div class="hero-l"><span class="eyebrow">Hệ thống ứng dụng nội bộ</span><h1>'+helloText()+', '+esc(u.name||u.username)+'</h1><p>Bạn được cấp quyền '+mine+'/'+apps.length+' ứng dụng'+(canImport()?' và được import dữ liệu cho các tool':'')+'. Ứng dụng có biểu tượng khóa cần xin quyền từ Phòng QLTS.</p></div>'+
+       '<div class="hero-l"><span class="eyebrow">Hệ thống ứng dụng nội bộ</span><h1>'+helloText()+', '+esc(u.name||u.username)+'</h1><div class="prov-slot">'+provHtml()+'</div><p style="font-size:13px;opacity:.95">Bạn được cấp quyền '+mine+'/'+apps.length+' ứng dụng'+(canImport()?' và được import dữ liệu cho các tool':'')+'. Ứng dụng có biểu tượng khóa cần xin quyền từ Phòng QLTS.</p></div>'+
        '<div class="hero-r"><span class="eyebrow">Truy cập nhanh</span><div style="display:flex;flex-direction:column;gap:10px">'+q+'</div></div></section>';
   }
   var cols='';
   GROUPS.forEach(function(g){
     if(state.group!=='all'&&state.group!==g.id) return;
-    var list=apps.filter(function(a){return a.g===g.id&&match(a);}); if(!list.length) return;
+    var list=sortApps(apps.filter(function(a){return a.g===g.id&&match(a);})); if(!list.length) return;
     cols+='<div class="panel"><div class="panel-h"><b>'+esc(g.name)+'</b><span class="chip">'+list.length+' ứng dụng</span></div>'+list.map(rowHtml).join('')+'</div>';
   });
   var title = state.q ? 'Kết quả tìm “'+esc(state.q)+'”' : (state.group==='all'?'Tất cả ứng dụng':esc(byGroup(state.group).name));
-  h+='<section style="display:flex;flex-direction:column;gap:14px"><div class="sec-h"><h2>'+title+'</h2><small>Bấm ☆ để ghim lên Truy cập nhanh</small></div>'+
+  h+='<section style="display:flex;flex-direction:column;gap:14px"><div class="sec-h"><h2>'+title+'</h2><small>Tự sắp xếp theo thói quen sử dụng · bấm ☆ để ghim</small></div>'+
      '<div class="cols">'+(cols||'<div class="empty">Không tìm thấy ứng dụng phù hợp.</div>')+'</div></section>';
   h+='<p class="foot">© '+new Date().getFullYear()+' Natcom Haiti · Phòng Quản lý tài sản</p>';
   m.innerHTML=h;
@@ -537,12 +644,12 @@ function renderMob(){
     h+='<button type="button" class="btn ghost" data-tab="password">'+svg(ICON.key,'#C2410C',18)+'Đổi mật khẩu</button>';
     h+='<button type="button" class="btn dark" data-act="logout">Đăng xuất</button></section>';
   } else if(state.tab==='pins'){
-    var sorted=apps.slice().sort(function(x,y){return (pins.indexOf(y.id)>-1)-(pins.indexOf(x.id)>-1);}).filter(match);
+    var sorted=sortApps(apps).sort(function(x,y){return (pins.indexOf(y.id)>-1)-(pins.indexOf(x.id)>-1);}).filter(match);
     h+='<section class="m-sec"><h2>Chọn ứng dụng để ghim</h2><p class="m-note">Bấm ☆ để ghim — ứng dụng đã ghim hiện ở đầu Trang chủ.</p></section><div>'+sorted.map(rowHtml).join('')+'</div>';
   } else {
-    var pinned=pins.map(byId).filter(function(a){return a&&match(a);});
-    if(pinned.length&&!state.q) h+='<section class="m-sec"><h2>Đã ghim</h2><div class="grid4">'+pinned.map(tile).join('')+'</div></section>';
-    GROUPS.forEach(function(g){ var list=apps.filter(function(a){return a.g===g.id&&match(a);}); if(!list.length) return;
+    var pinned=quickList(8).filter(match);
+    if(pinned.length&&!state.q) h+='<section class="m-sec"><h2>Truy cập nhanh</h2><div class="grid4">'+pinned.map(tile).join('')+'</div></section>';
+    GROUPS.forEach(function(g){ var list=sortApps(apps.filter(function(a){return a.g===g.id&&match(a);})); if(!list.length) return;
       h+='<section class="m-sec"><h2>'+esc(g.name)+'</h2><div class="grid4">'+list.map(tile).join('')+'</div></section>'; });
     if(!h) h='<p class="m-note" style="text-align:center;padding:20px 0">Không tìm thấy ứng dụng phù hợp.</p>';
   }
@@ -769,11 +876,13 @@ function handleErr(e, quiet){
 }
 document.addEventListener('click', function(e){
   var el;
+  if((el=e.target.closest('a[data-app]'))){ trackOpen(el.getAttribute('data-app')); return; }
   if((el=e.target.closest('[data-locked]'))){ e.preventDefault(); var la=byId(el.getAttribute('data-locked')); toast('Bạn không có quyền dùng “'+(la?la.name:'')+'”. Liên hệ admin Phòng QLTS để được cấp quyền.'); return; }
   if((el=e.target.closest('[data-soon]'))){ e.preventDefault(); toast('Ứng dụng này chưa gắn link — liên hệ Phòng QLTS.'); return; }
   if((el=e.target.closest('[data-act]'))){
     var act=el.getAttribute('data-act');
     if(act==='logout') return logout();
+    if(act==='nextProv') return nextProv();
     if(act==='reloadLog') return reloadLogs();
     if(act==='newUser') return openForm(null);
     if(act==='cancelUser'){ document.querySelectorAll('.u-form').forEach(function(x){x.innerHTML='';}); return; }
@@ -815,7 +924,12 @@ document.addEventListener('change', function(e){
   if(!session){ showLogin(); return; }
   showApp();
   // làm mới quyền từ máy chủ (nếu mất mạng vẫn dùng quyền đã lưu)
-  api('me').then(function(r){ session.user=r.user; saveSession(session, !!store('qlts_session')); showApp(); })
+  api('me').then(function(r){
+      var sig=function(u){ return JSON.stringify([u.name,u.role,u.apps,u.canImport]); };
+      var changed = sig(r.user)!==sig(session.user);
+      session.user=r.user; saveSession(session, !!store('qlts_session')); loadUsage();
+      if(changed) showApp();
+    })
     .catch(function(e){ if(e.auth){ clearSession(); showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); } });
 })();
 </script>
