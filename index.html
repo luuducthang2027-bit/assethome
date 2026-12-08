@@ -60,6 +60,17 @@ svg{display:block}
 .desk{display:flex;min-height:100vh}
 .side{width:248px;flex:none;background:var(--ink);color:#E7E5E4;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
 .side .stripe{height:4px;background:var(--orange);flex:none}
+/* ===== CẦU VỒNG 7 SẮC ===== */
+.side .stripe{background:linear-gradient(90deg,#FF3B30,#FF9500,#FFCC00,#34C759,#0A84FF,#5E5CE6,#BF5AF2,#FF3B30);background-size:200% 100%;animation:rbX 4s linear infinite}
+.side::after{content:"";position:absolute;top:0;right:0;width:3px;height:100%;background:linear-gradient(180deg,#FF3B30,#FF9500,#FFCC00,#34C759,#0A84FF,#5E5CE6,#BF5AF2,#FF3B30);background-size:100% 200%;animation:rbY 5s linear infinite;pointer-events:none;opacity:.85}
+@keyframes rbX{to{background-position:-200% 0}}
+@keyframes rbY{to{background-position:0 -200%}}
+#edgeFx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40;overflow:visible}
+#edgeFx text{font:700 10.5px 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:2px;paint-order:stroke;stroke:rgba(28,25,23,.35);stroke-width:2px}
+body.fx-off #edgeFx,body.fx-off .side::after{display:none}
+body.fx-off .side .stripe{animation:none;background:var(--orange)}
+.fx-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fx-row .sound-btn{font-size:11px;gap:6px;padding:0 6px}
 .brand{display:flex;align-items:center;gap:12px;padding:20px 20px 24px}
 .logo{width:40px;height:40px;border-radius:8px;background:var(--orange);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
 .brand b{display:block;font-weight:800;font-size:15px;letter-spacing:.04em;color:#fff}
@@ -173,7 +184,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .tag.admin{background:var(--orange-chip);color:var(--orange-dark)}
 
 /* ========== ĐIỆN THOẠI ========== */
-.mob{display:none;min-height:100vh;padding-bottom:84px}
+.mob{display:none;min-height:100vh;padding-bottom:96px}
 .m-head{position:relative;overflow:hidden;background:var(--orange-deep);color:#fff;padding:20px 20px 60px;display:flex;flex-direction:column;gap:16px}
 .m-head .ring{position:absolute;right:-70px;top:-90px;width:220px;height:220px;border-radius:50%;border:40px solid rgba(255,255,255,.08)}
 .m-top{position:relative;display:flex;justify-content:space-between;align-items:center}
@@ -200,7 +211,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .m-note{font-size:12px;color:var(--muted);margin:0}
 .m-acc{display:flex;flex-direction:column;gap:10px}
 .m-acc .btn{width:100%}
-.tabs{position:fixed;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;height:70px;padding-top:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:10;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted-2);font-size:11px;font-weight:600}
 .tabs button.on{color:var(--orange-ink)}
 
@@ -269,7 +280,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
     <div id="dAdminNav"></div>
     <div class="side-foot">
       <div class="who"><span class="av" id="dAv">?</span><span><b id="dName"></b><small id="dRole"></small></span></div>
-      <button type="button" class="sound-btn" data-act="toggleSound" aria-pressed="true"><span class="snd-ic"></span><span class="snd-tx">Âm thanh: Bật</span></button>
+      <div class="fx-row"><button type="button" class="sound-btn" data-act="toggleSound" aria-pressed="true"><span class="snd-ic"></span><span class="snd-tx">Âm thanh: Bật</span></button><button type="button" class="sound-btn fx-btn" data-act="toggleFx" aria-pressed="true"><span class="fx-ic"></span><span class="fx-tx">Hiệu ứng: Bật</span></button></div>
       <button type="button" class="signout" data-act="logout"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Đăng xuất</button>
     </div>
   </aside>
@@ -311,6 +322,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<svg id="edgeFx" aria-hidden="true" focusable="false"></svg>
 
 <script>
 /* =====================================================================
@@ -466,6 +478,7 @@ function showApp(){
   loadUsage();
   render();
   if(!provState.started){ provState.started=true; playProv(); startNavFlash(); }
+  paintFxBtn();
   paintSoundBtn();
 }
 $('loginForm').addEventListener('submit', function(e){
@@ -555,12 +568,67 @@ function paintSoundBtn(){
     b.querySelector('.snd-tx').textContent = 'Âm thanh: '+(sound.on?'Bật':'Tắt');
   });
 }
+/* =====================================================================
+   CHỮ CẦU VỒNG CHẠY QUANH CỬA SỔ + vệt sáng chạy theo viền.
+   ===================================================================== */
+var fx = {on: store('qlts_fx')!==false, raf:0, off:0, P:0, t0:0};
+var FX_IC='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
+var EDGE_TEXT = 'NATCOM HAITI  ·  PHÒNG QUẢN LÝ TÀI SẢN  ·  CỔNG ỨNG DỤNG QLTS  ·  BYENVENI  ·  CHÀO MỪNG  ·  ';
+function edgePath(W,H,i,r){
+  var seg = 'H'+(W-i-r)+' A'+r+' '+r+' 0 0 1 '+(W-i)+' '+(i+r)+' V'+(H-i-r)+' A'+r+' '+r+' 0 0 1 '+(W-i-r)+' '+(H-i)+
+            ' H'+(i+r)+' A'+r+' '+r+' 0 0 1 '+i+' '+(H-i-r)+' V'+(i+r)+' A'+r+' '+r+' 0 0 1 '+(i+r)+' '+i;
+  return {d:'M'+(i+r)+' '+i+' '+seg, d2:'M'+(i+r)+' '+i+' '+seg+' '+seg, P:2*(W-2*i-2*r)+2*(H-2*i-2*r)+2*Math.PI*r};
+}
+function buildEdge(){
+  var svgEl=$('edgeFx'); if(!svgEl) return;
+  var W=document.documentElement.clientWidth, H=window.innerHeight;
+  var mob = W<=860, ti = mob?8:9, bi = 2.5, r = 16;
+  var t = edgePath(W,H,ti,r), b = edgePath(W,H,bi,r);
+  var stops = RAINBOW.concat([RAINBOW[0]]).map(function(c,k){ return '<stop offset="'+(k/7).toFixed(3)+'" stop-color="'+c[0]+'"/>'; }).join('');
+  svgEl.setAttribute('viewBox','0 0 '+W+' '+H);
+  svgEl.innerHTML = '<defs><linearGradient id="rbG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="700" y2="320" spreadMethod="repeat">'+stops+'</linearGradient>'+
+    '<path id="edgeP" d="'+t.d2+'"/></defs>'+
+    '<path d="'+b.d+'" fill="none" stroke="url(#rbG)" stroke-width="3" stroke-linecap="round" opacity=".9" id="edgeComet" stroke-dasharray="'+(b.P*0.22).toFixed(0)+' '+(b.P).toFixed(0)+'"/>'+
+    '<path d="'+b.d+'" fill="none" stroke="url(#rbG)" stroke-width="1" opacity=".35"/>'+
+    '<text fill="url(#rbG)" dy="4"><textPath href="#edgeP" id="edgeTP"></textPath></text>';
+  var tp=$('edgeTP'), txt='';
+  tp.textContent = EDGE_TEXT; var one = tp.getComputedTextLength() || 600;
+  var n = Math.max(1, Math.round(t.P / one)); for(var k=0;k<n;k++) txt += EDGE_TEXT;
+  tp.textContent = txt; tp.setAttribute('textLength', t.P.toFixed(1)); tp.setAttribute('lengthAdjust','spacing');
+  fx.P = t.P; fx.bP = b.P;
+}
+function edgeTick(ts){
+  if(!fx.on){ fx.raf=0; return; }
+  if(!fx.t0) fx.t0 = ts;
+  var sec = (ts - fx.t0)/1000;
+  var tp=$('edgeTP'), g=$('rbG'), c=$('edgeComet');
+  if(tp && fx.P){ tp.setAttribute('startOffset', ((sec*55) % fx.P).toFixed(1)); }
+  if(g){ g.setAttribute('gradientTransform','translate('+((sec*120)%700).toFixed(1)+' 0)'); }
+  if(c && fx.bP){ c.setAttribute('stroke-dashoffset', (-(sec*260) % fx.bP).toFixed(1)); }
+  fx.raf = requestAnimationFrame(edgeTick);
+}
+function startEdge(){ document.body.classList.toggle('fx-off', !fx.on); if(!fx.on) return; buildEdge(); if(!fx.raf) fx.raf=requestAnimationFrame(edgeTick); }
+var edgeRT; window.addEventListener('resize', function(){ clearTimeout(edgeRT); edgeRT=setTimeout(function(){ if(fx.on) buildEdge(); },150); });
+function paintFxBtn(){
+  document.querySelectorAll('.fx-btn').forEach(function(b){ b.setAttribute('aria-pressed', fx.on); b.querySelector('.fx-ic').innerHTML=FX_IC; b.querySelector('.fx-tx').textContent='Hiệu ứng: '+(fx.on?'Bật':'Tắt'); });
+}
+function toggleFx(){ fx.on=!fx.on; store('qlts_fx', fx.on); paintFxBtn(); startEdge(); if(fx.on) runNavFlash(); toast(fx.on?'Đã bật hiệu ứng':'Đã tắt hiệu ứng'); if(state.tab==='account') renderMob(); }
+
 function toggleSound(){ sound.on=!sound.on; store('qlts_sound', sound.on); paintSoundBtn(); if(sound.on) playSound('ok'); toast(sound.on?'Đã bật âm thanh khi bấm':'Đã tắt âm thanh'); if(state.tab==='account') renderMob(); }
 
 /* =====================================================================
    DANH MỤC NHẤP NHÁY — ánh sáng lướt qua các mục bên trái, mỗi vòng
    một kiểu chạy và một màu khác; dừng khi rê chuột vào thanh bên.
    ===================================================================== */
+var RAINBOW = [
+  ['#FF3B30','rgba(255,59,48,.30)','rgba(255,150,140,.55)'],
+  ['#FF9500','rgba(255,149,0,.30)','rgba(255,200,120,.55)'],
+  ['#FFCC00','rgba(255,204,0,.26)','rgba(255,235,140,.55)'],
+  ['#34C759','rgba(52,199,89,.28)','rgba(150,235,170,.55)'],
+  ['#0A84FF','rgba(10,132,255,.30)','rgba(130,190,255,.55)'],
+  ['#5E5CE6','rgba(94,92,230,.32)','rgba(170,168,255,.55)'],
+  ['#BF5AF2','rgba(191,90,242,.30)','rgba(225,170,255,.55)']
+];
 var NAV_COLORS = [
   ['#F26F21','rgba(242,111,33,.30)','rgba(255,170,110,.45)'],
   ['#FBBF24','rgba(251,191,36,.24)','rgba(253,224,140,.45)'],
@@ -579,7 +647,7 @@ var NAV_PATTERNS = [
 function range(n){ var a=[]; for(var i=0;i<n;i++) a.push(i); return a; }
 var navFx = {cycle: (store('qlts_prov_visit')||0), timer:null, paused:false};
 function runNavFlash(){
-  if(navFx.paused || !session || $('deskView').hidden) return;
+  if(navFx.paused || !fx.on || !session || $('deskView').hidden) return;
   var items = [].slice.call(document.querySelectorAll('.side .nav button')); if(!items.length) return;
   var pat = NAV_PATTERNS[navFx.cycle % NAV_PATTERNS.length], col = NAV_COLORS[navFx.cycle % NAV_COLORS.length];
   navFx.cycle++;
@@ -587,7 +655,8 @@ function runNavFlash(){
     var b = items[p[0]];
     setTimeout(function(){
       if(!b.isConnected || b.classList.contains('on')) return;
-      b.style.setProperty('--fc', col[0]); b.style.setProperty('--fbg', col[1]); b.style.setProperty('--fsh', col[2]);
+      var cc = RAINBOW[(p[0] + navFx.cycle) % RAINBOW.length];
+      b.style.setProperty('--fc', cc[0]); b.style.setProperty('--fbg', cc[1]); b.style.setProperty('--fsh', cc[2]);
       b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
       setTimeout(function(){ b.classList.remove('flash'); }, 520);
     }, p[1]);
@@ -740,6 +809,7 @@ function renderMob(){
     if(isAdmin()) h+='<button type="button" class="btn ghost" data-tab="users">'+svg(ICON.users,'#C2410C',18)+'Người dùng &amp; quyền</button>';
     h+='<button type="button" class="btn ghost" data-tab="password">'+svg(ICON.key,'#C2410C',18)+'Đổi mật khẩu</button>';
     h+='<button type="button" class="btn ghost" data-act="toggleSound" aria-pressed="'+sound.on+'">'+(sound.on?SPK_ON:SPK_OFF)+' Âm thanh khi bấm: '+(sound.on?'Bật':'Tắt')+'</button>';
+    h+='<button type="button" class="btn ghost" data-act="toggleFx" aria-pressed="'+fx.on+'">'+FX_IC+' Hiệu ứng cầu vồng: '+(fx.on?'Bật':'Tắt')+'</button>';
     h+='<button type="button" class="btn dark" data-act="logout">Đăng xuất</button></section>';
   } else if(state.tab==='pins'){
     var sorted=sortApps(apps).sort(function(x,y){return (pins.indexOf(y.id)>-1)-(pins.indexOf(x.id)>-1);}).filter(match);
@@ -978,7 +1048,7 @@ document.addEventListener('click', function(e){
   var tgt = e.target.closest('a,button,label.drop,summary');
   if(tgt){
     var snd = tgt.matches('[data-locked]')?'lock' : tgt.matches('a[data-app]')?'open' : tgt.matches('[data-pin]')?'pin' :
-      tgt.matches('[data-act=nextProv]')?'prov' : tgt.matches('[data-act=logout]')?'out' : tgt.matches('[data-act=toggleSound]')?null :
+      tgt.matches('[data-act=nextProv]')?'prov' : tgt.matches('[data-act=logout]')?'out' : tgt.matches('[data-act=toggleSound]')?null : tgt.matches('[data-act=toggleFx]')?'tap' :
       tgt.matches('[data-g],[data-view],[data-tab]')?'nav' : 'tap';
     if(snd) playSound(snd);
   }
@@ -992,6 +1062,7 @@ document.addEventListener('click', function(e){
     if(act==='logout') return logout();
     if(act==='nextProv') return nextProv();
     if(act==='toggleSound') return toggleSound();
+    if(act==='toggleFx') return toggleFx();
     if(act==='reloadLog') return reloadLogs();
     if(act==='newUser') return openForm(null);
     if(act==='cancelUser'){ document.querySelectorAll('.u-form').forEach(function(x){x.innerHTML='';}); return; }
@@ -1028,6 +1099,8 @@ document.addEventListener('change', function(e){
 /* =====================================================================
    KHỞI ĐỘNG
    ===================================================================== */
+startEdge();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if(fx.on) buildEdge(); });
 (function(){
   session = loadSession();
   if(!session){ showLogin(); return; }
