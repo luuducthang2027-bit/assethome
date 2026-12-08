@@ -1,7 +1,7 @@
 /**
  * NATCOM · CỔNG ỨNG DỤNG QLTS — Backend Apps Script
  * --------------------------------------------------
- * Gắn vào 1 Google Sheet mới (ví dụ "Cổng ứng dụng QLTS – Dữ liệu").
+ * Dữ liệu lưu vào Google Sheet "Home Web" (SHEET_ID bên dưới) — chạy được cả khi project Apps Script không gắn với Sheet.
  * 1) Extensions > Apps Script > dán toàn bộ file này vào Code.gs
  * 2) Sửa ADMIN_PASSWORD_INIT bên dưới, chạy hàm setup() một lần (cấp quyền khi Google hỏi)
  * 3) Deploy > New deployment > Web app: Execute as = Me, Who has access = Anyone
@@ -14,6 +14,7 @@
  *   DATA_<loại file> — dữ liệu mới nhất của từng loại file import (các tool đọc từ đây)
  */
 
+var SHEET_ID = '1pU9gkyYcVsawNL8U0Ck2kvjwCp6wwWr9C7cMMxWSodM';   // Google Sheet "Home Web"
 var ADMIN_USERNAME = 'admin';
 var ADMIN_PASSWORD_INIT = 'DoiMatKhau@2026';   // ĐỔI trước khi chạy setup(), đăng nhập xong đổi lại trong trang
 var SESSION_DAYS = 180;
@@ -23,7 +24,7 @@ var USER_COLS = ['username','salt','hash','name','role','apps','canImport','acti
 
 /* ---------------- Cài đặt lần đầu ---------------- */
 function setup() {
-  var ss = SpreadsheetApp.getActive();
+  var ss = ss_();
   ensureSheet_(SH_USERS, USER_COLS);
   ensureSheet_(SH_SESS, ['token','username','created','expires']);
   ensureSheet_(SH_LOG, ['time','user','type','typeName','file','rows','status','note','batch']);
@@ -31,7 +32,7 @@ function setup() {
     var salt = Utilities.getUuid();
     sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, ADMIN_PASSWORD_INIT), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
   }
-  ss.toast('Đã cài đặt xong. Tài khoản: ' + ADMIN_USERNAME);
+  Logger.log('Đã cài đặt xong. Tài khoản: ' + ADMIN_USERNAME);
 }
 
 /* ---------------- Cổng vào ---------------- */
@@ -189,7 +190,7 @@ function dataSheetName_(type) { return 'DATA_' + String(type).replace(/[^A-Za-z0
 function importChunk_(me, b) {
   if (!b.type || !b.header || !b.rows) return { ok: false, error: 'Thiếu dữ liệu gửi lên' };
   var name = dataSheetName_(b.type);
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  var ss = ss_(), sh = ss.getSheetByName(name);
   var width = b.header.length;
   // Ghi vào sheet tạm theo lô, chỉ thay sheet chính khi tải xong (importDone) để không mất dữ liệu cũ nếu lỗi giữa chừng
   var tmpName = name + '__tmp';
@@ -212,7 +213,7 @@ function importChunk_(me, b) {
   return { ok: true, saved: rows.length };
 }
 function importDone_(me, b) {
-  var ss = SpreadsheetApp.getActive(), name = dataSheetName_(b.type), tmpName = name + '__tmp';
+  var ss = ss_(), name = dataSheetName_(b.type), tmpName = name + '__tmp';
   var tmp = ss.getSheetByName(tmpName);
   if (!tmp) return { ok: false, error: 'Không thấy dữ liệu tạm' };
   var got = tmp.getLastRow() - 1;
@@ -235,7 +236,7 @@ function importLog_() {
 }
 /** Các tool khác gọi action "getData" (kèm token) để lấy dữ liệu mới nhất của một loại file. */
 function getData_(me, b) {
-  var sh = SpreadsheetApp.getActive().getSheetByName(dataSheetName_(b.type));
+  var sh = ss_().getSheetByName(dataSheetName_(b.type));
   if (!sh) return { ok: false, error: 'Chưa có dữ liệu loại ' + b.type };
   var w = width_(sh), n = sh.getLastRow();
   var values = n > 0 ? sh.getRange(1, 1, n, w).getValues() : [];
@@ -244,13 +245,14 @@ function getData_(me, b) {
 
 /* ---------------- Tiện ích ---------------- */
 function ensureSheet_(name, header) {
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  var ss = ss_(), sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold'); sh.setFrozenRows(1); }
   return sh;
 }
-function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name) || (setup(), SpreadsheetApp.getActive().getSheetByName(name)); }
+function sheet_(name) { return ss_().getSheetByName(name) || (setup(), ss_().getSheetByName(name)); }
 function hash_(salt, pw) {
   var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8);
   return Utilities.base64Encode(bytes);
 }
+function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

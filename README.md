@@ -1,7 +1,7 @@
 # Cổng ứng dụng QLTS — Hướng dẫn cài đặt
 
 ## 1. Tạo backend (Google Sheet + Apps Script)
-1. Tạo Google Sheet mới, đặt tên: **Cổng ứng dụng QLTS – Dữ liệu**.
+1. Google Sheet dữ liệu: **Home Web** (ID đã gắn sẵn trong Code.gs, dòng `SHEET_ID`).
 2. Extensions → Apps Script → xoá nội dung cũ, dán toàn bộ file **Code.gs**.
 3. Sửa dòng `ADMIN_PASSWORD_INIT` thành mật khẩu của bạn → Lưu.
 4. Chọn hàm **setup** → Run (cấp quyền khi Google hỏi). Sheet sẽ có các tab Users, Sessions, ImportLog.
