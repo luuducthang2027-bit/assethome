@@ -1,0 +1,256 @@
+/**
+ * NATCOM · CỔNG ỨNG DỤNG QLTS — Backend Apps Script
+ * --------------------------------------------------
+ * Gắn vào 1 Google Sheet mới (ví dụ "Cổng ứng dụng QLTS – Dữ liệu").
+ * 1) Extensions > Apps Script > dán toàn bộ file này vào Code.gs
+ * 2) Sửa ADMIN_PASSWORD_INIT bên dưới, chạy hàm setup() một lần (cấp quyền khi Google hỏi)
+ * 3) Deploy > New deployment > Web app: Execute as = Me, Who has access = Anyone
+ * 4) Copy link /exec dán vào API_URL trong index.html
+ *
+ * Sheet được tạo tự động:
+ *   Users      — tài khoản, mật khẩu (đã mã hoá SHA-256 + salt), quyền ứng dụng
+ *   Sessions   — phiên đăng nhập (nhớ máy 180 ngày tới khi đăng xuất)
+ *   ImportLog  — lịch sử import
+ *   DATA_<loại file> — dữ liệu mới nhất của từng loại file import (các tool đọc từ đây)
+ */
+
+var ADMIN_USERNAME = 'admin';
+var ADMIN_PASSWORD_INIT = 'DoiMatKhau@2026';   // ĐỔI trước khi chạy setup(), đăng nhập xong đổi lại trong trang
+var SESSION_DAYS = 180;
+
+var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog';
+var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin'];
+
+/* ---------------- Cài đặt lần đầu ---------------- */
+function setup() {
+  var ss = SpreadsheetApp.getActive();
+  ensureSheet_(SH_USERS, USER_COLS);
+  ensureSheet_(SH_SESS, ['token','username','created','expires']);
+  ensureSheet_(SH_LOG, ['time','user','type','typeName','file','rows','status','note','batch']);
+  if (!findUser_(ADMIN_USERNAME)) {
+    var salt = Utilities.getUuid();
+    sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, ADMIN_PASSWORD_INIT), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
+  }
+  ss.toast('Đã cài đặt xong. Tài khoản: ' + ADMIN_USERNAME);
+}
+
+/* ---------------- Cổng vào ---------------- */
+function doGet() {
+  return json_({ ok: true, app: 'NATCOM QLTS portal', time: new Date() });
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    var b = JSON.parse(e.postData.contents || '{}');
+    var a = b.action;
+    if (a === 'login') return json_(login_(b));
+
+    var me = auth_(b.token);
+    if (!me) return json_({ ok: false, auth: true, error: 'Phiên đăng nhập đã hết hạn' });
+
+    if (a === 'me') return json_({ ok: true, user: pub_(me) });
+    if (a === 'logout') { deleteSession_(b.token); return json_({ ok: true }); }
+    if (a === 'changePassword') return json_(changePassword_(me, b));
+    if (a === 'checkApp') return json_({ ok: true, allowed: canUse_(me, b.app), user: pub_(me) }); // để các tool kiểm tra quyền
+
+    if (a === 'importChunk' || a === 'importDone' || a === 'importLog' || a === 'getData') {
+      if (!(me.role === 'admin' || me.canImport) && a !== 'getData') return json_({ ok: false, error: 'Tài khoản không có quyền import' });
+      lock.waitLock(30000);
+      if (a === 'importChunk') return json_(importChunk_(me, b));
+      if (a === 'importDone') return json_(importDone_(me, b));
+      if (a === 'importLog') return json_({ ok: true, log: importLog_() });
+      if (a === 'getData') return json_(getData_(me, b));
+    }
+
+    if (me.role !== 'admin') return json_({ ok: false, error: 'Chỉ admin được thao tác' });
+    lock.waitLock(30000);
+    if (a === 'listUsers') return json_({ ok: true, users: allUsers_().map(pub_) });
+    if (a === 'saveUser') return json_(saveUser_(b.user));
+    if (a === 'deleteUser') return json_(deleteUser_(me, b.username));
+    return json_({ ok: false, error: 'Không rõ thao tác: ' + a });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+/* ---------------- Đăng nhập / phiên ---------------- */
+function login_(b) {
+  var u = findUser_(String(b.username || '').toLowerCase().trim());
+  if (!u || hash_(u.salt, String(b.password || '')) !== u.hash) {
+    Utilities.sleep(600);
+    return { ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu' };
+  }
+  if (!u.active) return { ok: false, error: 'Tài khoản đã bị khóa — liên hệ Phòng QLTS' };
+  var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
+  var now = new Date(), exp = new Date(now.getTime() + SESSION_DAYS * 864e5);
+  sheet_(SH_SESS).appendRow([token, u.username, now, exp]);
+  sheet_(SH_USERS).getRange(u._row, USER_COLS.indexOf('lastLogin') + 1).setValue(now);
+  cleanSessions_();
+  return { ok: true, token: token, user: pub_(u) };
+}
+function auth_(token) {
+  if (!token) return null;
+  var cache = CacheService.getScriptCache(), hit = cache.get('s_' + token);
+  var username = hit;
+  if (!username) {
+    var data = sheet_(SH_SESS).getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === token) {
+        if (new Date(data[i][3]) < new Date()) return null;
+        username = data[i][1]; break;
+      }
+    }
+    if (!username) return null;
+    cache.put('s_' + token, username, 600);
+  }
+  var u = findUser_(username);
+  return u && u.active ? u : null;
+}
+function deleteSession_(token) {
+  CacheService.getScriptCache().remove('s_' + token);
+  var sh = sheet_(SH_SESS), data = sh.getDataRange().getValues();
+  for (var i = data.length - 1; i >= 1; i--) if (data[i][0] === token) sh.deleteRow(i + 1);
+}
+function cleanSessions_() {
+  var sh = sheet_(SH_SESS), data = sh.getDataRange().getValues(), now = new Date();
+  for (var i = data.length - 1; i >= 1; i--) if (new Date(data[i][3]) < now) sh.deleteRow(i + 1);
+}
+function changePassword_(me, b) {
+  if (hash_(me.salt, String(b.oldPassword || '')) !== me.hash) return { ok: false, error: 'Mật khẩu hiện tại không đúng' };
+  if (String(b.newPassword || '').length < 6) return { ok: false, error: 'Mật khẩu mới cần ít nhất 6 ký tự' };
+  var salt = Utilities.getUuid();
+  var sh = sheet_(SH_USERS);
+  sh.getRange(me._row, 2, 1, 2).setValues([[salt, hash_(salt, b.newPassword)]]);
+  return { ok: true };
+}
+
+/* ---------------- Người dùng ---------------- */
+function allUsers_() {
+  var data = sheet_(SH_USERS).getDataRange().getValues(), out = [];
+  for (var i = 1; i < data.length; i++) {
+    if (!data[i][0]) continue;
+    var o = { _row: i + 1 };
+    USER_COLS.forEach(function (c, j) { o[c] = data[i][j]; });
+    o.username = String(o.username).toLowerCase();
+    o.canImport = o.canImport === true || String(o.canImport).toUpperCase() === 'TRUE';
+    o.active = !(o.active === false || String(o.active).toUpperCase() === 'FALSE');
+    out.push(o);
+  }
+  return out;
+}
+function findUser_(username) {
+  var all = allUsers_();
+  for (var i = 0; i < all.length; i++) if (all[i].username === username) return all[i];
+  return null;
+}
+function pub_(u) {
+  return { username: u.username, name: u.name, role: u.role, apps: u.apps === '*' ? '*' : String(u.apps || '').split(',').filter(String),
+           canImport: !!u.canImport, active: !!u.active, lastLogin: u.lastLogin || '' };
+}
+function canUse_(u, app) {
+  if (u.role === 'admin' || u.apps === '*') return true;
+  return String(u.apps || '').split(',').indexOf(app) > -1;
+}
+function saveUser_(x) {
+  var name = String(x.username || '').toLowerCase().trim();
+  if (!/^[a-z0-9._-]{3,30}$/.test(name)) return { ok: false, error: 'Tên đăng nhập 3–30 ký tự: chữ thường, số, . _ -' };
+  var apps = x.apps === '*' ? '*' : (x.apps || []).join(',');
+  var role = x.role === 'admin' ? 'admin' : 'user';
+  var sh = sheet_(SH_USERS), u = findUser_(name);
+  if (!u) {
+    if (String(x.password || '').length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
+    var salt = Utilities.getUuid();
+    sh.appendRow([name, salt, hash_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '']);
+  } else {
+    sh.getRange(u._row, 4, 1, 5).setValues([[x.name || name, role, apps, !!x.canImport, x.active !== false]]);
+    if (x.password) {
+      if (String(x.password).length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
+      var s2 = Utilities.getUuid();
+      sh.getRange(u._row, 2, 1, 2).setValues([[s2, hash_(s2, x.password)]]);
+    }
+  }
+  return { ok: true };
+}
+function deleteUser_(me, username) {
+  if (username === me.username) return { ok: false, error: 'Không thể xóa chính mình' };
+  var u = findUser_(username);
+  if (!u) return { ok: false, error: 'Không tìm thấy tài khoản' };
+  sheet_(SH_USERS).deleteRow(u._row);
+  var sh = sheet_(SH_SESS), data = sh.getDataRange().getValues();
+  for (var i = data.length - 1; i >= 1; i--) if (data[i][1] === username) sh.deleteRow(i + 1);
+  return { ok: true };
+}
+
+/* ---------------- Import dữ liệu ---------------- */
+function dataSheetName_(type) { return 'DATA_' + String(type).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40); }
+function importChunk_(me, b) {
+  if (!b.type || !b.header || !b.rows) return { ok: false, error: 'Thiếu dữ liệu gửi lên' };
+  var name = dataSheetName_(b.type);
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  var width = b.header.length;
+  // Ghi vào sheet tạm theo lô, chỉ thay sheet chính khi tải xong (importDone) để không mất dữ liệu cũ nếu lỗi giữa chừng
+  var tmpName = name + '__tmp';
+  var tmp = ss.getSheetByName(tmpName);
+  if (b.mode === 'replace') {
+    if (tmp) ss.deleteSheet(tmp);
+    tmp = ss.insertSheet(tmpName);
+    tmp.getRange(1, 1, 1, width).setValues([b.header]).setFontWeight('bold');
+    tmp.setFrozenRows(1);
+    PropertiesService.getScriptProperties().setProperty('batch_' + b.type, b.batch);
+  } else {
+    if (!tmp || PropertiesService.getScriptProperties().getProperty('batch_' + b.type) !== b.batch)
+      return { ok: false, error: 'Mất phiên tải lên, hãy bấm Lưu lại' };
+  }
+  var rows = b.rows.map(function (r) { var o = []; for (var j = 0; j < width; j++) o.push(r[j] == null ? '' : String(r[j])); return o; });
+  if (rows.length) {
+    var start = tmp.getLastRow() + 1;
+    tmp.getRange(start, 1, rows.length, width).setNumberFormat('@').setValues(rows);
+  }
+  return { ok: true, saved: rows.length };
+}
+function importDone_(me, b) {
+  var ss = SpreadsheetApp.getActive(), name = dataSheetName_(b.type), tmpName = name + '__tmp';
+  var tmp = ss.getSheetByName(tmpName);
+  if (!tmp) return { ok: false, error: 'Không thấy dữ liệu tạm' };
+  var got = tmp.getLastRow() - 1;
+  if (got !== Number(b.rows)) return { ok: false, error: 'Số dòng không khớp (' + got + '/' + b.rows + '), hãy tải lại' };
+  var old = ss.getSheetByName(name);
+  if (old) ss.deleteSheet(old);
+  tmp.setName(name);
+  tmp.getRange(1, width_(tmp) + 2).setValue('Cập nhật: ' + Utilities.formatDate(new Date(), 'America/Port-au-Prince', 'dd/MM/yyyy HH:mm') + ' · ' + me.username + ' · ' + b.file);
+  sheet_(SH_LOG).insertRowAfter(1);
+  sheet_(SH_LOG).getRange(2, 1, 1, 9).setValues([[new Date(), me.username, b.type, b.typeName || '', b.file, Number(b.rows) || 0, b.status || 'OK', b.note || '', b.batch || '']]);
+  return { ok: true };
+}
+function width_(sh) { return Math.max(1, sh.getRange(1, 1, 1, sh.getMaxColumns()).getValues()[0].filter(String).length); }
+function importLog_() {
+  var sh = sheet_(SH_LOG), n = Math.min(sh.getLastRow() - 1, 100);
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 9).getValues().map(function (r) {
+    return { time: r[0], user: r[1], type: r[2], typeName: r[3], file: r[4], rows: r[5], status: r[6], note: r[7] };
+  });
+}
+/** Các tool khác gọi action "getData" (kèm token) để lấy dữ liệu mới nhất của một loại file. */
+function getData_(me, b) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(dataSheetName_(b.type));
+  if (!sh) return { ok: false, error: 'Chưa có dữ liệu loại ' + b.type };
+  var w = width_(sh), n = sh.getLastRow();
+  var values = n > 0 ? sh.getRange(1, 1, n, w).getValues() : [];
+  return { ok: true, header: values[0] || [], rows: values.slice(1) };
+}
+
+/* ---------------- Tiện ích ---------------- */
+function ensureSheet_(name, header) {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name) || (setup(), SpreadsheetApp.getActive().getSheetByName(name)); }
+function hash_(salt, pw) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(bytes);
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
