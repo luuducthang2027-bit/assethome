@@ -240,6 +240,19 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 @keyframes pBob{0%,62%,100%{transform:translateY(0) scale(1) rotate(0)}72%{transform:translateY(-14px) scale(1.3) rotate(-8deg)}82%{transform:translateY(3px) scale(.92) rotate(4deg)}90%{transform:translateY(-3px) scale(1.05) rotate(0)}}
 @keyframes pFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
+/* ===== NGÔN NGỮ ===== */
+.lang-sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.lang-sw button{height:36px;min-width:44px;border:0;background:#fff;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.lang-sw button+button{border-left:1px solid var(--line)}
+.lang-sw button.on{background:var(--orange-ink);color:#fff}
+.m-top .lang-sw{border-color:rgba(255,255,255,.45)}
+.m-top .lang-sw button{background:transparent;color:#fff;height:36px;min-width:40px}
+.m-top .lang-sw button+button{border-left-color:rgba(255,255,255,.45)}
+.m-top .lang-sw button.on{background:#fff;color:var(--orange-ink)}
+.login-card{position:relative}
+.login-card .lang-sw{position:absolute;top:16px;right:16px}
+.top-r{display:flex;align-items:center;gap:12px}
+
 @media (max-width:860px){
   .desk{display:none!important} .mob{display:block}
   .login-copy h1{font-size:30px} .login-copy{text-align:left}
@@ -259,6 +272,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
       <p>Đăng nhập một lần để mở các công cụ kho, tài sản, báo cáo, nhân sự và tài chính. Mỗi tài khoản chỉ thấy các ứng dụng được cấp quyền.</p>
     </div>
     <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="lang-sw" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button></div>
       <div class="brand-row"><span class="logo">QL</span><div><h2>Đăng nhập</h2><p class="sub">Dùng tài khoản do Phòng QLTS cấp</p></div></div>
       <p class="msg info" id="demoNote" hidden>Đang chạy thử (chưa gắn backend). Đăng nhập: <b>admin</b> / <b>admin</b></p>
       <label class="field">Tên đăng nhập<input id="lgUser" name="username" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
@@ -287,11 +301,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
   <div class="body">
     <header class="topbar">
       <div class="crumb">Natcom Haiti<i>/</i><b id="dCrumb">Trang chủ</b></div>
+      <div class="top-r">
       <label class="search" id="dSearchBox">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <span class="sr">Tìm ứng dụng</span>
         <input id="dSearch" type="search" placeholder="Tìm ứng dụng… (vd: kiểm kê, lương)" autocomplete="off">
       </label>
+      <div class="lang-sw" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button></div>
+      </div>
     </header>
     <main class="main" id="dMain"></main>
   </div>
@@ -303,7 +320,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
     <span class="ring" aria-hidden="true"></span>
     <div class="m-top">
       <span class="m-brand"><span class="m-logo">QL</span>NATCOM</span>
-      <button type="button" class="m-av" id="mAv" data-tab="account" aria-label="Tài khoản">?</button>
+      <span style="display:flex;align-items:center;gap:10px"><div class="lang-sw" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button></div><button type="button" class="m-av" id="mAv" data-tab="account" aria-label="Tài khoản">?</button></span>
     </div>
     <div class="m-hi"><span id="mHello">Xin chào</span><h1>Cổng ứng dụng QLTS</h1><div id="mProv" style="margin-top:8px"></div></div>
     <label class="m-search">
@@ -326,6 +343,26 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 /* =====================================================================
+   NGÔN NGỮ — mặc định tiếng Anh; nút EN / VI đổi ngôn ngữ (tải lại trang).
+   ===================================================================== */
+var LANG = (function(){ var l=null; try{ l=localStorage.getItem('qlts_lang'); }catch(e){} return (l==='vi'||l==='en') ? l : 'en'; })();
+var LOCALE = LANG==='vi' ? 'vi-VN' : 'en-US';
+var EN = {"Kiểm kê trạm": "Site Inventory", "Kiểm kê vật tư thiết bị trạm 2026": "2026 site equipment & materials inventory", "Tài sản trạm": "Site Assets", "Tăng giảm tài sản trạm theo tháng": "Monthly site asset increases & decreases", "Tồn kho chi nhánh": "Branch Stock", "Tồn kho 8 chi nhánh và kho công ty": "Stock of 8 branches and company warehouse", "Pending giao hàng": "Delivery Pending", "Theo dõi hàng giao, pending theo phòng": "Track deliveries and pending items by department", "Kiểm tra đầu vào": "Incoming Goods Check", "Dò mã, tên, giá hàng nhập kho": "Match codes, names and prices of received goods", "Kiểm tra phiếu xuất nhập": "Goods Slip Check", "Đối chiếu phiếu vật lý, báo thiếu": "Reconcile paper slips, report missing ones", "Báo cáo kho BCCS": "BCCS Stock Report", "Giao dịch hàng hóa treo theo chi nhánh": "Pending goods transactions by branch", "Báo cáo kinh doanh": "Business Report", "Báo cáo tồn kho HHKD, TTBVP (BM01, BM02)": "Commercial goods & office equipment stock reports (BM01, BM02)", "Ảnh thiết bị": "Equipment Photos", "Thư viện ảnh theo mã thiết bị": "Photo library by equipment code", "Tra cứu mã hàng hóa": "Goods Code Lookup", "Tên, mã, ảnh, mô tả hàng hóa": "Goods names, codes, photos and descriptions", "Nhận diện khuôn mặt": "Face Recognition", "Chấm công nhân viên": "Staff attendance", "Lương Dumez": "Dumez Payroll", "Bảng lương nhân công Dumez": "Dumez workers payroll", "Thanh toán vận chuyển": "Transport Payments", "Statement thanh toán đối tác vận chuyển": "Transport partner payment statements", "Chi tiêu chung": "Shared Expenses", "Sổ chi tiêu chung của nhóm": "Group shared expense book", "Sổ thu chi": "Money Book", "Thu chi hàng tháng nhiều tài khoản": "Monthly income & expenses, multiple accounts", "Kho & Tài sản": "Warehouse & Assets", "Tra cứu & Báo cáo": "Lookup & Reports", "Nhân sự & Tài chính": "HR & Finance", "Tổng nhập (Import_Summary)": "Goods received (Import_Summary)", "Tổng xuất (Export)": "Goods issued (Export)", "Giao dịch treo (giao_dich_treo)": "Pending transactions (giao_dich_treo)", "Tồn kho BCCS (stock_model_detail_report)": "BCCS stock (stock_model_detail_report)", "Giao dịch tồn (Stock_report_trans_detail)": "Stock transactions (Stock_report_trans_detail)", "Tồn lâu (Report_Unsold_Inventory_Detail)": "Aged stock (Report_Unsold_Inventory_Detail)", "Chấm công Dumez (TIME SHEET PEOPLE AT DUMEZ)": "Dumez timesheet (TIME SHEET PEOPLE AT DUMEZ)", "Danh sách trạm (danh_sach_tram)": "Site list (danh_sach_tram)", "Kế hoạch xuất trạm (4G_sites)": "Site issue plan (4G_sites)", "Báo cáo tồn tiền (Bao_cao_ton_tien)": "Stock value report (Bao_cao_ton_tien)", "Pending tài chính": "Finance pending", "Vận chuyển (CONTROL TRANSPORT / Statement)": "Transport (CONTROL TRANSPORT / Statement)", "Lỗi máy chủ": "Server error", "Quản trị viên": "Administrator", "Sai tên đăng nhập hoặc mật khẩu": "Wrong username or password", "Tài khoản đã bị khóa": "Account is locked", "Phiên đăng nhập đã hết hạn": "Session expired", "Mật khẩu cũ không đúng": "Old password is incorrect", "Không có quyền import": "No permission to import", "Chỉ admin được thao tác": "Admins only", "Tên đăng nhập 3–30 ký tự: chữ thường, số, . _ -": "Username: 3–30 characters, lowercase letters, digits, . _ -", "Cần đặt mật khẩu cho tài khoản mới": "A new account needs a password", "Không thể xóa chính mình": "You cannot delete yourself", "Không rõ thao tác": "Unknown action", "Người dùng · được import": "User · can import", "Người dùng": "User", "Đang đăng nhập…": "Signing in…", "Xin chào, ": "Hello, ", "Không kết nối được máy chủ": "Cannot reach the server", "Đăng nhập": "Sign in", "Đã đăng xuất": "Signed out", "Âm thanh: ": "Sound: ", "Bật": "On", "Tắt": "Off", "Hiệu ứng: ": "Effects: ", "Đã bật hiệu ứng": "Effects on", "Đã tắt hiệu ứng": "Effects off", "Đã bật âm thanh khi bấm": "Click sounds on", "Đã tắt âm thanh": "Sound off", "\" data-act=\"nextProv\" aria-label=\"Châm ngôn Haiti: ": "\" data-act=\"nextProv\" aria-label=\"Haitian proverb: ", ". Bấm để đổi câu khác.\">": ". Click for another one.\">", "<span class=\"prov-tag\" aria-hidden=\"true\">Pwovèb ayisyen · Châm ngôn Haiti</span>": "<span class=\"prov-tag\" aria-hidden=\"true\">Pwovèb ayisyen · Haitian proverb</span>", "<span class=\"lock-tag\" title=\"Chưa được cấp quyền\">": "<span class=\"lock-tag\" title=\"No access granted\">", "<span class=\"sr\">Chưa được cấp quyền</span></span>": "<span class=\"sr\">No access granted</span></span>", "<span class=\"soon-tag\">Sắp có</span>": "<span class=\"soon-tag\">Coming soon</span>", "Chào buổi sáng": "Good morning", "Chào buổi trưa": "Good afternoon", "Chào buổi chiều": "Good afternoon", "Chào buổi tối": "Good evening", "Bỏ ghim ": "Unpin ", "\">Trang chủ<span>": "\">Home<span>", "<div class=\"side-label\">Quản trị</div><nav class=\"nav\" aria-label=\"Quản trị\">": "<div class=\"side-label\">Administration</div><nav class=\"nav\" aria-label=\"Administration\">", "\">Import dữ liệu</button>": "\">Data import</button>", "\">Người dùng &amp; quyền</button>": "\">Users &amp; permissions</button>", "<div class=\"side-label\">Cá nhân</div><nav class=\"nav\"><button type=\"button\" data-view=\"password\" class=\"": "<div class=\"side-label\">Personal</div><nav class=\"nav\"><button type=\"button\" data-view=\"password\" class=\"", "\">Đổi mật khẩu</button></nav>": "\">Change password</button></nav>", "Import dữ liệu": "Data import", "Người dùng & quyền": "Users & permissions", "Đổi mật khẩu": "Change password", "Trang chủ": "Home", "<p style=\"margin:0;font-size:14px\">Chưa có ứng dụng — bấm ☆ để ghim, hoặc cứ dùng, tool hay mở sẽ tự hiện ở đây.</p>": "<p style=\"margin:0;font-size:14px\">No apps yet — click ☆ to pin, or just use them: the tools you open most will show up here.</p>", "<div class=\"hero-l\"><span class=\"eyebrow\">Hệ thống ứng dụng nội bộ</span><h1>": "<div class=\"hero-l\"><span class=\"eyebrow\">Internal application system</span><h1>", "</div><p style=\"font-size:13px;opacity:.95\">Bạn được cấp quyền ": "</div><p style=\"font-size:13px;opacity:.95\">You have access to ", " ứng dụng": " apps", " và được import dữ liệu cho các tool": " and can import data for the tools", ". Ứng dụng có biểu tượng khóa cần xin quyền từ Phòng QLTS.</p></div>": ". Apps with a lock icon need permission from the Asset Management Dept.</p></div>", "<div class=\"hero-r\"><span class=\"eyebrow\">Truy cập nhanh</span><div style=\"display:flex;flex-direction:column;gap:10px\">": "<div class=\"hero-r\"><span class=\"eyebrow\">Quick access</span><div style=\"display:flex;flex-direction:column;gap:10px\">", " ứng dụng</span></div>": " apps</span></div>", "Kết quả tìm “": "Results for “", "Tất cả ứng dụng": "All apps", "</h2><small>Tự sắp xếp theo thói quen sử dụng · bấm ☆ để ghim</small></div>": "</h2><small>Sorted by your usage · click ☆ to pin</small></div>", "<div class=\"empty\">Không tìm thấy ứng dụng phù hợp.</div>": "<div class=\"empty\">No matching apps.</div>", " Natcom Haiti · Phòng Quản lý tài sản</p>": " Natcom Haiti · Asset Management Department</p>", "<i>Khóa</i>": "<i>Locked</i>", "<i>Sắp có</i>": "<i>Coming soon</i>", "<section class=\"m-sec m-acc\"><h2>Tài khoản</h2><div class=\"who\" style=\"padding:4px 0 8px\"><span class=\"av\">": "<section class=\"m-sec m-acc\"><h2>Account</h2><div class=\"who\" style=\"padding:4px 0 8px\"><span class=\"av\">", "Import dữ liệu</button>": "Data import</button>", "Người dùng &amp; quyền</button>": "Users &amp; permissions</button>", "Đổi mật khẩu</button>": "Change password</button>", " Âm thanh khi bấm: ": "  Click sounds: ", " Hiệu ứng cầu vồng: ": "  Rainbow effects: ", "<button type=\"button\" class=\"btn dark\" data-act=\"logout\">Đăng xuất</button></section>": "<button type=\"button\" class=\"btn dark\" data-act=\"logout\">Sign out</button></section>", "<section class=\"m-sec\"><h2>Chọn ứng dụng để ghim</h2><p class=\"m-note\">Bấm ☆ để ghim — ứng dụng đã ghim hiện ở đầu Trang chủ.</p></section><div>": "<section class=\"m-sec\"><h2>Choose apps to pin</h2><p class=\"m-note\">Tap ☆ to pin — pinned apps appear at the top of Home.</p></section><div>", "<section class=\"m-sec\"><h2>Truy cập nhanh</h2><div class=\"grid4\">": "<section class=\"m-sec\"><h2>Quick access</h2><div class=\"grid4\">", "<p class=\"m-note\" style=\"text-align:center;padding:20px 0\">Không tìm thấy ứng dụng phù hợp.</p>": "<p class=\"m-note\" style=\"text-align:center;padding:20px 0\">No matching apps.</p>", " Natcom Haiti · Phòng QLTS</p>": " Natcom Haiti · Asset Management Dept.</p>", "<button type=\"button\" class=\"btn ghost sm\" data-tab=\"account\" style=\"align-self:flex-start\">← Tài khoản</button>": "<button type=\"button\" class=\"btn ghost sm\" data-tab=\"account\" style=\"align-self:flex-start\">← Account</button>", "<div class=\"panel\" style=\"max-width:520px;width:100%\"><div class=\"panel-h\"><b>Đổi mật khẩu</b></div><form class=\"panel-b pw-form\" style=\"display:flex;flex-direction:column;gap:14px\">": "<div class=\"panel\" style=\"max-width:520px;width:100%\"><div class=\"panel-h\"><b>Change password</b></div><form class=\"panel-b pw-form\" style=\"display:flex;flex-direction:column;gap:14px\">", "<label class=\"field\">Mật khẩu hiện tại<input type=\"password\" name=\"old\" autocomplete=\"current-password\" required></label>": "<label class=\"field\">Current password<input type=\"password\" name=\"old\" autocomplete=\"current-password\" required></label>", "<label class=\"field\">Mật khẩu mới (ít nhất 6 ký tự)<input type=\"password\" name=\"nw\" autocomplete=\"new-password\" minlength=\"6\" required></label>": "<label class=\"field\">New password (at least 6 characters)<input type=\"password\" name=\"nw\" autocomplete=\"new-password\" minlength=\"6\" required></label>", "<label class=\"field\">Nhập lại mật khẩu mới<input type=\"password\" name=\"nw2\" autocomplete=\"new-password\" minlength=\"6\" required></label>": "<label class=\"field\">Repeat new password<input type=\"password\" name=\"nw2\" autocomplete=\"new-password\" minlength=\"6\" required></label>", "<button class=\"btn\" type=\"submit\">Lưu mật khẩu</button></form></div>": "<button class=\"btn\" type=\"submit\">Save password</button></form></div>", "Mật khẩu nhập lại không khớp": "Passwords do not match", "Đã đổi mật khẩu": "Password changed", "<div class=\"sec-h\"><h2>Import dữ liệu cho các tool</h2><small>Hỗ trợ .xlsx, .xls, .xlsb, .csv</small></div>": "<div class=\"sec-h\"><h2>Import data for the tools</h2><small>Supports .xlsx, .xls, .xlsb, .csv</small></div>", "<b>Kéo thả file vào đây hoặc bấm để chọn</b><small>Có thể chọn nhiều file một lúc. Hệ thống tự nhận loại file theo tên và kiểm tra trước khi lưu.</small>": "<b>Drag files here or click to choose</b><small>You can pick several files at once. The system detects each file type by name and checks it before saving.</small>", "<details class=\"panel\"><summary style=\"padding:14px 18px;cursor:pointer;font-weight:600;font-size:14px\">Các loại file hệ thống nhận (": "<details class=\"panel\"><summary style=\"padding:14px 18px;cursor:pointer;font-weight:600;font-size:14px\">Accepted file types (", "<div class=\"panel\"><div class=\"panel-h\"><b>Lịch sử import</b><button type=\"button\" class=\"btn ghost sm\" data-act=\"reloadLog\">Tải lại</button></div><div class=\"tbl-wrap imp-log\"><p style=\"padding:16px;margin:0;color:var(--muted);font-size:13px\">Đang tải…</p></div></div>": "<div class=\"panel\"><div class=\"panel-h\"><b>Import history</b><button type=\"button\" class=\"btn ghost sm\" data-act=\"reloadLog\">Reload</button></div><div class=\"tbl-wrap imp-log\"><p style=\"padding:16px;margin:0;color:var(--muted);font-size:13px\">Loading…</p></div></div>", "Chưa tải được thư viện đọc Excel — kiểm tra mạng": "Excel reader not loaded — check your connection", "Đang đọc file…": "Reading file…", "Không đọc được file: ": "Could not read the file: ", ". File có thể bị hỏng, có mật khẩu hoặc sai định dạng.": ". The file may be damaged, password-protected or in the wrong format.", "Không đọc được file từ máy.": "Could not read the file from this device.", "Đọc được file · ": "File read · ", " sheet · đang dùng sheet “": " sheet(s) · using sheet “", "Loại file: ": "File type: ", " → dùng cho ": " → used by ", "Không nhận ra loại file từ tên — hãy chọn loại file ở ô bên dưới.": "File type not recognised from the name — choose it in the box below.", "Sheet trống, không có dữ liệu.": "The sheet is empty.", "Dòng tiêu đề: dòng ": "Header row: row ", " cột": " columns", "Không có dòng dữ liệu nào dưới tiêu đề.": "No data rows under the header.", " dòng dữ liệu": " data rows", " cột không có tiêu đề (sẽ đặt tên Cột_1, Cột_2…).": " column(s) without a header (will be named Col_1, Col_2…).", "Tiêu đề bị trùng: ": "Duplicate headers: ", "Thiếu cột bắt buộc: ": "Missing required columns: ", "Đủ cột bắt buộc (": "All required columns present (", " dòng trùng lặp hoàn toàn (vẫn lưu, cần kiểm tra lại file).": " fully duplicated rows (still saved — please check the file).", "Bỏ qua ": "Skipped ", " dòng trống.": " empty rows.", "File lớn (": "Large file (", " MB) — tải lên có thể mất vài phút.": " MB) — upload may take a few minutes.", "OK – có cảnh báo": "OK – with warnings", "File lỗi": "File error", "Đang kiểm tra": "Checking", "Đang tải lên": "Uploading", "Đã lưu": "Saved", "\" aria-label=\"Bỏ file ": "\" aria-label=\"Remove file ", "<details><summary style=\"cursor:pointer;font-size:13px;font-weight:600;color:var(--orange-ink)\">Xem trước 5 dòng đầu</summary><div class=\"tbl-wrap\" style=\"margin-top:8px;border:1px solid var(--line);border-radius:8px\"><table class=\"tbl preview\"><thead><tr>": "<details><summary style=\"cursor:pointer;font-size:13px;font-weight:600;color:var(--orange-ink)\">Preview first 5 rows</summary><div class=\"tbl-wrap\" style=\"margin-top:8px;border:1px solid var(--line);border-radius:8px\"><table class=\"tbl preview\"><thead><tr>", "Cột_": "Col_", "<option value=\"\">— Chọn loại file —</option>": "<option value=\"\">— Choose file type —</option>", "\">Loại file</label><select id=\"ft": "\">File type</label><select id=\"ft", ">Lưu vào hệ thống</button>": ">Save to system</button>", "Đã lưu ": "Saved ", " dòng vào hệ thống (bảng ": " rows to the system (table ", "Đã lưu file ": "Saved file ", "Lưu thất bại ở phần ": "Save failed at part ", ". Bấm Lưu lại để thử lại.": ". Click Save again to retry.", "<p style=\"padding:16px;margin:0;color:var(--muted);font-size:13px\">Chưa có lần import nào.</p>": "<p style=\"padding:16px;margin:0;color:var(--muted);font-size:13px\">No imports yet.</p>", "<table class=\"tbl\"><thead><tr><th>Thời gian</th><th>Người import</th><th>Loại file</th><th>Tên file</th><th>Số dòng</th><th>Kết quả</th></tr></thead><tbody>": "<table class=\"tbl\"><thead><tr><th>Time</th><th>Imported by</th><th>File type</th><th>File name</th><th>Rows</th><th>Result</th></tr></thead><tbody>", "<section style=\"display:flex;flex-direction:column;gap:18px;width:100%\"><div class=\"sec-h\"><h2>Người dùng &amp; quyền</h2><button type=\"button\" class=\"btn sm\" data-act=\"newUser\">+ Thêm người dùng</button></div>": "<section style=\"display:flex;flex-direction:column;gap:18px;width:100%\"><div class=\"sec-h\"><h2>Users &amp; permissions</h2><button type=\"button\" class=\"btn sm\" data-act=\"newUser\">+ Add user</button></div>", "<div class=\"u-form\"></div><div class=\"panel\"><div class=\"tbl-wrap u-list\"><p style=\"padding:16px;margin:0;color:var(--muted);font-size:13px\">Đang tải…</p></div></div></section>": "<div class=\"u-form\"></div><div class=\"panel\"><div class=\"tbl-wrap u-list\"><p style=\"padding:16px;margin:0;color:var(--muted);font-size:13px\">Loading…</p></div></div></section>", "<span class=\"tag admin\">Tất cả (admin)</span>": "<span class=\"tag admin\">All (admin)</span>", "<span class=\"tag\">Tất cả ứng dụng</span>": "<span class=\"tag\">All apps</span>", "<span class=\"tag\">Chưa cấp quyền</span>": "<span class=\"tag\">No access yet</span>", "<table class=\"tbl\"><thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Ứng dụng được dùng</th><th>Import</th><th>Trạng thái</th><th></th></tr></thead><tbody>": "<table class=\"tbl\"><thead><tr><th>Account</th><th>Full name</th><th>Role</th><th>Allowed apps</th><th>Import</th><th>Status</th><th></th></tr></thead><tbody>", "<span class=\"st err\">Khóa</span>": "<span class=\"st err\">Locked</span>", "<span class=\"st ok\">Hoạt động</span>": "<span class=\"st ok\">Active</span>", "\">Sửa</button></td></tr>": "\">Edit</button></td></tr>", "Thêm người dùng": "Add user", "Sửa: ": "Edit: ", "</b><button type=\"button\" class=\"btn ghost sm\" data-act=\"cancelUser\">Đóng</button></div><div class=\"panel-b\" style=\"display:flex;flex-direction:column;gap:16px\">": "</b><button type=\"button\" class=\"btn ghost sm\" data-act=\"cancelUser\">Close</button></div><div class=\"panel-b\" style=\"display:flex;flex-direction:column;gap:16px\">", "<div class=\"ugrid\"><label class=\"field\">Tên đăng nhập<input name=\"username\" value=\"": "<div class=\"ugrid\"><label class=\"field\">Username<input name=\"username\" value=\"", "<label class=\"field\">Họ tên<input name=\"name\" value=\"": "<label class=\"field\">Full name<input name=\"name\" value=\"", "Mật khẩu": "Password", "Mật khẩu mới (để trống = giữ nguyên)": "New password (leave blank to keep)", "<label class=\"field\">Vai trò<select name=\"role\"><option value=\"user\"": "<label class=\"field\">Role<select name=\"role\"><option value=\"user\"", ">Người dùng</option><option value=\"admin\"": ">User</option><option value=\"admin\"", ">Admin (toàn quyền)</option></select></label></div>": ">Admin (full access)</option></select></label></div>", "> Được import dữ liệu</label><label class=\"remember\"><input type=\"checkbox\" name=\"active\"": "> Can import data</label><label class=\"remember\"><input type=\"checkbox\" name=\"active\"", "> Đang hoạt động</label></div>": "> Active</label></div>", "<div style=\"display:flex;flex-direction:column;gap:8px\"><div style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap\"><b style=\"font-size:13px\">Ứng dụng được dùng</b><span><button type=\"button\" class=\"btn ghost sm\" data-act=\"allApps\">Chọn tất cả</button> <button type=\"button\" class=\"btn ghost sm\" data-act=\"noApps\">Bỏ chọn</button></span></div>": "<div style=\"display:flex;flex-direction:column;gap:8px\"><div style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap\"><b style=\"font-size:13px\">Allowed apps</b><span><button type=\"button\" class=\"btn ghost sm\" data-act=\"allApps\">Select all</button> <button type=\"button\" class=\"btn ghost sm\" data-act=\"noApps\">Clear</button></span></div>", "<div style=\"display:flex;gap:10px;flex-wrap:wrap\"><button class=\"btn\" type=\"submit\">Lưu</button>": "<div style=\"display:flex;gap:10px;flex-wrap:wrap\"><button class=\"btn\" type=\"submit\">Save</button>", "\" style=\"color:var(--err)\">Xóa tài khoản</button>": "\" style=\"color:var(--err)\">Delete account</button>", "Đã lưu tài khoản ": "Saved account ", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.": "Your session has expired, please sign in again.", "Có lỗi xảy ra": "Something went wrong", "Bạn không có quyền dùng “": "You don't have access to “", "”. Liên hệ admin Phòng QLTS để được cấp quyền.": "”. Contact the Asset Management Dept. admin to get access.", "Ứng dụng này chưa gắn link — liên hệ Phòng QLTS.": "This app has no link yet — contact the Asset Management Dept.", "Bấm lần nữa để xóa vĩnh viễn": "Click again to delete permanently", "Xóa tài khoản": "Delete account", "Đã xóa ": "Deleted ", "Đã bỏ ghim": "Unpinned", "Đã ghim lên Truy cập nhanh": "Pinned to Quick access", "NATCOM · Cổng ứng dụng QLTS": "NATCOM · Asset Management App Portal", "Trang chủ nội bộ gom các web tool quản lý kho, tài sản trạm, báo cáo, nhân sự và tài chính. Người dùng đăng nhập một lần, thấy các ứng dụng được cấp quyền, ghim ứng dụng hay dùng và import file Excel có kiểm tra lỗi. Giao diện tông cam, máy tính có thanh menu tối bên trái, điện thoại dạng lưới icon. Còn gọi là cổng ứng dụng, intranet portal, app launcher.": "Internal home page that gathers web tools for warehouse, site assets, reporting, HR and finance. Users sign in once, see the apps they are allowed to use, pin favourites and import Excel files with error checks. Orange design, dark left menu on desktop, icon grid on phones. Also called an intranet portal or app launcher.", "NATCOM · Phòng Quản lý tài sản": "NATCOM · Asset Management Department", "Cổng ứng dụng QLTS": "Asset Management App Portal", "Đăng nhập một lần để mở các công cụ kho, tài sản, báo cáo, nhân sự và tài chính. Mỗi tài khoản chỉ thấy các ứng dụng được cấp quyền.": "Sign in once to open the warehouse, asset, reporting, HR and finance tools. Each account can only open the apps it has been granted.", "Dùng tài khoản do Phòng QLTS cấp": "Use the account issued by the Asset Management Dept.", "Đang chạy thử (chưa gắn backend). Đăng nhập:": "Demo mode (no backend connected). Sign in:", "Tên đăng nhập": "Username", "Ghi nhớ trên máy này": "Remember me on this device", "Danh mục": "Menu", "Nhóm ứng dụng": "App groups", "Âm thanh: Bật": "Sound: On", "Hiệu ứng: Bật": "Effects: On", "Đăng xuất": "Sign out", "Tìm ứng dụng": "Search apps", "Tìm ứng dụng… (vd: kiểm kê, lương)": "Search apps… (e.g. inventory, payroll)", "Tài khoản": "Account", "Xin chào": "Hello", "Tìm ứng dụng…": "Search apps…", "Điều hướng": "Navigation", "Tìm kiếm": "Search", "Đã ghim": "Pinned", "Tài khoản không có quyền import": "This account cannot import data", "Không rõ thao tác: ": "Unknown action: ", "Tài khoản đã bị khóa — liên hệ Phòng QLTS": "Account is locked — contact the Asset Management Dept.", "Mật khẩu hiện tại không đúng": "Current password is incorrect", "Mật khẩu mới cần ít nhất 6 ký tự": "New password needs at least 6 characters", "Thiếu mã ứng dụng": "Missing app code", "Mật khẩu cần ít nhất 6 ký tự": "Password needs at least 6 characters", "Không tìm thấy tài khoản": "Account not found", "Thiếu dữ liệu gửi lên": "Missing upload data", "Mất phiên tải lên, hãy bấm Lưu lại": "Upload session lost, click Save again", "Không thấy dữ liệu tạm": "Temporary data not found", "Số dòng không khớp (": "Row count mismatch (", "Chưa có dữ liệu loại ": "No data yet for type "};
+function t(s){ return LANG==='vi' ? s : (Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s); }
+function setLang(l){ try{ localStorage.setItem('qlts_lang', l); }catch(e){} location.reload(); }
+(function translateStatic(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-lang')===LANG); b.setAttribute('aria-pressed', b.getAttribute('data-lang')===LANG); });
+  if(LANG==='vi') return;
+  document.title = t(document.title);
+  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  while((n = w.nextNode())){ var s=n.nodeValue, k=s.trim(); if(k && Object.prototype.hasOwnProperty.call(EN,k)) n.nodeValue = s.replace(k, EN[k]); }
+  document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(function(el){
+    ['placeholder','aria-label','title'].forEach(function(a){ var v=el.getAttribute(a); if(v && Object.prototype.hasOwnProperty.call(EN,v)) el.setAttribute(a, EN[v]); });
+  });
+  var m=document.querySelector('meta[name="claude:search"]'); if(m && EN[m.content]) m.content = EN[m.content];
+})();
+/* =====================================================================
    1) LINK BACKEND APPS SCRIPT — dán link /exec sau khi triển khai Code.gs.
       Để trống '' = chế độ chạy thử trên máy (admin / admin).
    ===================================================================== */
@@ -336,23 +373,23 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxckPvykXfmBZFyPcYOt0SL-C
    ===================================================================== */
 var GH = 'https://luuducthang2027-bit.github.io/';
 var APPS = [
-  {id:'kiemke',   g:'kho', name:'Kiểm kê trạm',             desc:'Kiểm kê vật tư thiết bị trạm 2026',       url:'https://script.google.com/macros/s/AKfycbxixseqyBumj51eupXZfJotVLwYITmrKqd9DCmdM7joa4aNoGKgtOwoUzssa8MDEMwKJA/exec'},
-  {id:'tram',     g:'kho', name:'Tài sản trạm',             desc:'Tăng giảm tài sản trạm theo tháng',       url:GH+'taisantramNatcom/'},
-  {id:'kho',      g:'kho', name:'Tồn kho chi nhánh',        desc:'Tồn kho 8 chi nhánh và kho công ty',      url:GH+'tonkhoNatcom/'},
-  {id:'pending',  g:'kho', name:'Pending giao hàng',        desc:'Theo dõi hàng giao, pending theo phòng',  url:GH+'pendingNatcom/'},
-  {id:'dauvao',   g:'kho', name:'Kiểm tra đầu vào',         desc:'Dò mã, tên, giá hàng nhập kho',           url:'https://script.google.com/macros/s/AKfycbxfEpnFX3Nd8Pzue5rOGQVsFOwy9sRS1iCX0JvFOp_k1XfIpLOmlraAkVeoc8Xp5fbrNg/exec'},
-  {id:'phieu',    g:'kho', name:'Kiểm tra phiếu xuất nhập', desc:'Đối chiếu phiếu vật lý, báo thiếu',       url:GH+'phieuNatcom/'},
-  {id:'treo',     g:'bc',  name:'Báo cáo kho BCCS',         desc:'Giao dịch hàng hóa treo theo chi nhánh',  url:GH+'BCCS/'},
-  {id:'kd',       g:'bc',  name:'Báo cáo kinh doanh',       desc:'Báo cáo tồn kho HHKD, TTBVP (BM01, BM02)', url:''},
-  {id:'anh',      g:'bc',  name:'Ảnh thiết bị',             desc:'Thư viện ảnh theo mã thiết bị',           url:GH+'thu-vien-anh/'},
-  {id:'ma',       g:'bc',  name:'Tra cứu mã hàng hóa',      desc:'Tên, mã, ảnh, mô tả hàng hóa',            url:'https://script.google.com/macros/s/AKfycbx90bCVCNun5kVudqk-VIjv9tepavLxpTjf5SoFDNJzx4LS74SN3tVjui6XFU8F2J7d3g/exec'},
-  {id:'mat',      g:'tc',  name:'Nhận diện khuôn mặt',      desc:'Chấm công nhân viên',                     url:''},
-  {id:'luong',    g:'tc',  name:'Lương Dumez',              desc:'Bảng lương nhân công Dumez',              url:GH+'luongDumez/'},
-  {id:'vanchuyen',g:'tc',  name:'Thanh toán vận chuyển',    desc:'Statement thanh toán đối tác vận chuyển', url:GH+'vanchuyenNatcom/'},
-  {id:'chitieu',  g:'tc',  name:'Chi tiêu chung',           desc:'Sổ chi tiêu chung của nhóm',              url:GH+'chitieulaikay/'},
-  {id:'thuchi',   g:'tc',  name:'Sổ thu chi',               desc:'Thu chi hàng tháng nhiều tài khoản',      url:GH+'so-thu-chi/'}
+  {id:'kiemke',   g:'kho', name:t('Kiểm kê trạm'),             desc:t('Kiểm kê vật tư thiết bị trạm 2026'),       url:'https://script.google.com/macros/s/AKfycbxixseqyBumj51eupXZfJotVLwYITmrKqd9DCmdM7joa4aNoGKgtOwoUzssa8MDEMwKJA/exec'},
+  {id:'tram',     g:'kho', name:t('Tài sản trạm'),             desc:t('Tăng giảm tài sản trạm theo tháng'),       url:GH+'taisantramNatcom/'},
+  {id:'kho',      g:'kho', name:t('Tồn kho chi nhánh'),        desc:t('Tồn kho 8 chi nhánh và kho công ty'),      url:GH+'tonkhoNatcom/'},
+  {id:'pending',  g:'kho', name:t('Pending giao hàng'),        desc:t('Theo dõi hàng giao, pending theo phòng'),  url:GH+'pendingNatcom/'},
+  {id:'dauvao',   g:'kho', name:t('Kiểm tra đầu vào'),         desc:t('Dò mã, tên, giá hàng nhập kho'),           url:'https://script.google.com/macros/s/AKfycbxfEpnFX3Nd8Pzue5rOGQVsFOwy9sRS1iCX0JvFOp_k1XfIpLOmlraAkVeoc8Xp5fbrNg/exec'},
+  {id:'phieu',    g:'kho', name:t('Kiểm tra phiếu xuất nhập'), desc:t('Đối chiếu phiếu vật lý, báo thiếu'),       url:GH+'phieuNatcom/'},
+  {id:'treo',     g:'bc',  name:t('Báo cáo kho BCCS'),         desc:t('Giao dịch hàng hóa treo theo chi nhánh'),  url:GH+'BCCS/'},
+  {id:'kd',       g:'bc',  name:t('Báo cáo kinh doanh'),       desc:t('Báo cáo tồn kho HHKD, TTBVP (BM01, BM02)'), url:''},
+  {id:'anh',      g:'bc',  name:t('Ảnh thiết bị'),             desc:t('Thư viện ảnh theo mã thiết bị'),           url:GH+'thu-vien-anh/'},
+  {id:'ma',       g:'bc',  name:t('Tra cứu mã hàng hóa'),      desc:t('Tên, mã, ảnh, mô tả hàng hóa'),            url:'https://script.google.com/macros/s/AKfycbx90bCVCNun5kVudqk-VIjv9tepavLxpTjf5SoFDNJzx4LS74SN3tVjui6XFU8F2J7d3g/exec'},
+  {id:'mat',      g:'tc',  name:t('Nhận diện khuôn mặt'),      desc:t('Chấm công nhân viên'),                     url:''},
+  {id:'luong',    g:'tc',  name:t('Lương Dumez'),              desc:t('Bảng lương nhân công Dumez'),              url:GH+'luongDumez/'},
+  {id:'vanchuyen',g:'tc',  name:t('Thanh toán vận chuyển'),    desc:t('Statement thanh toán đối tác vận chuyển'), url:GH+'vanchuyenNatcom/'},
+  {id:'chitieu',  g:'tc',  name:t('Chi tiêu chung'),           desc:t('Sổ chi tiêu chung của nhóm'),              url:GH+'chitieulaikay/'},
+  {id:'thuchi',   g:'tc',  name:t('Sổ thu chi'),               desc:t('Thu chi hàng tháng nhiều tài khoản'),      url:GH+'so-thu-chi/'}
 ];
-var GROUPS = [{id:'kho',name:'Kho & Tài sản'},{id:'bc',name:'Tra cứu & Báo cáo'},{id:'tc',name:'Nhân sự & Tài chính'}];
+var GROUPS = [{id:'kho',name:t('Kho & Tài sản')},{id:'bc',name:t('Tra cứu & Báo cáo')},{id:'tc',name:t('Nhân sự & Tài chính')}];
 var DEFAULT_PINS = ['kiemke','kho','treo'];
 
 /* =====================================================================
@@ -361,18 +398,18 @@ var DEFAULT_PINS = ['kiemke','kho','treo'];
       Gửi file mẫu để bổ sung cột bắt buộc chính xác cho từng loại.
    ===================================================================== */
 var FILE_TYPES = [
-  {id:'import_summary', name:'Tổng nhập (Import_Summary)',                 match:/import[\s_-]*summary/i,           need:[], tools:['dauvao','phieu','anh','kho']},
-  {id:'export',         name:'Tổng xuất (Export)',                         match:/^export|tong[\s_-]*xuat/i,        need:[], tools:['phieu','tram']},
-  {id:'giao_dich_treo', name:'Giao dịch treo (giao_dich_treo)',            match:/giao[\s_-]*dich[\s_-]*treo/i,     need:[], tools:['treo']},
-  {id:'stock_model',    name:'Tồn kho BCCS (stock_model_detail_report)',   match:/stock[\s_-]*model/i,              need:[], tools:['treo']},
-  {id:'stock_trans',    name:'Giao dịch tồn (Stock_report_trans_detail)',  match:/stock[\s_-]*report[\s_-]*trans/i,  need:[], tools:['treo']},
-  {id:'unsold',         name:'Tồn lâu (Report_Unsold_Inventory_Detail)',   match:/unsold/i,                          need:[], tools:['treo']},
-  {id:'timesheet',      name:'Chấm công Dumez (TIME SHEET PEOPLE AT DUMEZ)',match:/time[\s_-]*sheet/i,               need:[], tools:['luong']},
-  {id:'danh_sach_tram', name:'Danh sách trạm (danh_sach_tram)',            match:/danh[\s_-]*sach[\s_-]*tram/i,     need:[], tools:['tram','kiemke']},
-  {id:'ke_hoach',       name:'Kế hoạch xuất trạm (4G_sites)',              match:/ke[\s_-]*hoach|4g[\s_-]*sites/i,   need:[], tools:['tram']},
-  {id:'ton_tien',       name:'Báo cáo tồn tiền (Bao_cao_ton_tien)',        match:/ton[\s_-]*tien/i,                  need:[], tools:['kho','kd']},
-  {id:'pending_tc',     name:'Pending tài chính',                          match:/pending/i,                         need:[], tools:['kd','pending']},
-  {id:'transport',      name:'Vận chuyển (CONTROL TRANSPORT / Statement)', match:/transport|statement/i,             need:[], tools:['vanchuyen']}
+  {id:'import_summary', name:t('Tổng nhập (Import_Summary)'),                 match:/import[\s_-]*summary/i,           need:[], tools:['dauvao','phieu','anh','kho']},
+  {id:'export',         name:t('Tổng xuất (Export)'),                         match:/^export|tong[\s_-]*xuat/i,        need:[], tools:['phieu','tram']},
+  {id:'giao_dich_treo', name:t('Giao dịch treo (giao_dich_treo)'),            match:/giao[\s_-]*dich[\s_-]*treo/i,     need:[], tools:['treo']},
+  {id:'stock_model',    name:t('Tồn kho BCCS (stock_model_detail_report)'),   match:/stock[\s_-]*model/i,              need:[], tools:['treo']},
+  {id:'stock_trans',    name:t('Giao dịch tồn (Stock_report_trans_detail)'),  match:/stock[\s_-]*report[\s_-]*trans/i,  need:[], tools:['treo']},
+  {id:'unsold',         name:t('Tồn lâu (Report_Unsold_Inventory_Detail)'),   match:/unsold/i,                          need:[], tools:['treo']},
+  {id:'timesheet',      name:t('Chấm công Dumez (TIME SHEET PEOPLE AT DUMEZ)'),match:/time[\s_-]*sheet/i,               need:[], tools:['luong']},
+  {id:'danh_sach_tram', name:t('Danh sách trạm (danh_sach_tram)'),            match:/danh[\s_-]*sach[\s_-]*tram/i,     need:[], tools:['tram','kiemke']},
+  {id:'ke_hoach',       name:t('Kế hoạch xuất trạm (4G_sites)'),              match:/ke[\s_-]*hoach|4g[\s_-]*sites/i,   need:[], tools:['tram']},
+  {id:'ton_tien',       name:t('Báo cáo tồn tiền (Bao_cao_ton_tien)'),        match:/ton[\s_-]*tien/i,                  need:[], tools:['kho','kd']},
+  {id:'pending_tc',     name:t('Pending tài chính'),                          match:/pending/i,                         need:[], tools:['kd','pending']},
+  {id:'transport',      name:t('Vận chuyển (CONTROL TRANSPORT / Statement)'), match:/transport|statement/i,             need:[], tools:['vanchuyen']}
 ];
 
 /* ----- Icon ----- */
@@ -412,7 +449,7 @@ function byGroup(id){for(var i=0;i<GROUPS.length;i++) if(GROUPS[i].id===id) retu
 function ftype(id){for(var i=0;i<FILE_TYPES.length;i++) if(FILE_TYPES[i].id===id) return FILE_TYPES[i];}
 var toastT;
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');},2800);}
-function fmtTime(v){ if(!v) return ''; var d=new Date(v); if(isNaN(d)) return esc(v); return d.toLocaleDateString('vi-VN')+' '+d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}); }
+function fmtTime(v){ if(!v) return ''; var d=new Date(v); if(isNaN(d)) return esc(v); return d.toLocaleDateString(LOCALE)+' '+d.toLocaleTimeString(LOCALE,{hour:'2-digit',minute:'2-digit'}); }
 
 /* =====================================================================
    API — Apps Script (POST text/plain để tránh lỗi CORS) hoặc chế độ thử
@@ -423,32 +460,32 @@ function api(action, data){
   if(!API_URL) return demoApi(body);
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
     .then(function(r){ return r.json(); })
-    .then(function(j){ if(!j || !j.ok){ var e=new Error((j&&j.error)||'Lỗi máy chủ'); e.auth=j&&j.auth; throw e; } return j; });
+    .then(function(j){ if(!j || !j.ok){ var e=new Error(j&&j.error ? t(j.error) : t('Lỗi máy chủ')); e.auth=j&&j.auth; throw e; } return j; });
 }
 /* --- Chế độ thử: lưu người dùng trên máy, chỉ để xem giao diện --- */
 function demoApi(b){
   return new Promise(function(res,rej){ setTimeout(function(){
-    var users = store('qlts_demo_users') || [{username:'admin',password:'admin',name:'Quản trị viên',role:'admin',apps:'*',canImport:true,active:true}];
+    var users = store('qlts_demo_users') || [{username:'admin',password:'admin',name:t('Quản trị viên'),role:'admin',apps:'*',canImport:true,active:true}];
     var log = store('qlts_demo_log') || [];
     function find(u){ for(var i=0;i<users.length;i++) if(users[i].username===u) return users[i]; }
     function pub(u){ return {username:u.username,name:u.name,role:u.role,apps:u.apps,canImport:!!u.canImport,active:u.active!==false}; }
     var me = b.token ? find(String(b.token).replace('demo-','')) : null;
     try{
-      if(b.action==='login'){ var u=find(String(b.username||'').toLowerCase()); if(!u||u.password!==b.password) throw new Error('Sai tên đăng nhập hoặc mật khẩu'); if(u.active===false) throw new Error('Tài khoản đã bị khóa'); return res({ok:true,token:'demo-'+u.username,user:pub(u)}); }
-      if(!me){ var e=new Error('Phiên đăng nhập đã hết hạn'); e.auth=true; throw e; }
+      if(b.action==='login'){ var u=find(String(b.username||'').toLowerCase()); if(!u||u.password!==b.password) throw new Error(t('Sai tên đăng nhập hoặc mật khẩu')); if(u.active===false) throw new Error(t('Tài khoản đã bị khóa')); return res({ok:true,token:'demo-'+u.username,user:pub(u)}); }
+      if(!me){ var e=new Error(t('Phiên đăng nhập đã hết hạn')); e.auth=true; throw e; }
       if(b.action==='me') return res({ok:true,user:pub(me)});
       if(b.action==='logout') return res({ok:true});
-      if(b.action==='changePassword'){ if(me.password!==b.oldPassword) throw new Error('Mật khẩu cũ không đúng'); me.password=b.newPassword; store('qlts_demo_users',users); return res({ok:true}); }
-      if(b.action==='importChunk'){ if(!(me.role==='admin'||me.canImport)) throw new Error('Không có quyền import'); return res({ok:true,saved:b.rows.length}); }
+      if(b.action==='changePassword'){ if(me.password!==b.oldPassword) throw new Error(t('Mật khẩu cũ không đúng')); me.password=b.newPassword; store('qlts_demo_users',users); return res({ok:true}); }
+      if(b.action==='importChunk'){ if(!(me.role==='admin'||me.canImport)) throw new Error(t('Không có quyền import')); return res({ok:true,saved:b.rows.length}); }
       if(b.action==='importDone'){ log.unshift({time:new Date().toISOString(),user:me.username,type:b.type,file:b.file,rows:b.rows,status:b.status,note:b.note||''}); store('qlts_demo_log',log.slice(0,100)); return res({ok:true}); }
       if(b.action==='importLog') return res({ok:true,log:log});
-      if(me.role!=='admin') throw new Error('Chỉ admin được thao tác');
+      if(me.role!=='admin') throw new Error(t('Chỉ admin được thao tác'));
       if(b.action==='listUsers') return res({ok:true,users:users.map(pub)});
-      if(b.action==='saveUser'){ var x=b.user; var name=String(x.username||'').toLowerCase().trim(); if(!/^[a-z0-9._-]{3,30}$/.test(name)) throw new Error('Tên đăng nhập 3–30 ký tự: chữ thường, số, . _ -'); var ex=find(name);
-        if(!ex){ if(!x.password) throw new Error('Cần đặt mật khẩu cho tài khoản mới'); ex={username:name}; users.push(ex); }
+      if(b.action==='saveUser'){ var x=b.user; var name=String(x.username||'').toLowerCase().trim(); if(!/^[a-z0-9._-]{3,30}$/.test(name)) throw new Error(t('Tên đăng nhập 3–30 ký tự: chữ thường, số, . _ -')); var ex=find(name);
+        if(!ex){ if(!x.password) throw new Error(t('Cần đặt mật khẩu cho tài khoản mới')); ex={username:name}; users.push(ex); }
         ex.name=x.name; ex.role=x.role; ex.apps=x.apps; ex.canImport=!!x.canImport; ex.active=x.active!==false; if(x.password) ex.password=x.password; store('qlts_demo_users',users); return res({ok:true}); }
-      if(b.action==='deleteUser'){ if(b.username===me.username) throw new Error('Không thể xóa chính mình'); users=users.filter(function(u){return u.username!==b.username;}); store('qlts_demo_users',users); return res({ok:true}); }
-      throw new Error('Không rõ thao tác');
+      if(b.action==='deleteUser'){ if(b.username===me.username) throw new Error(t('Không thể xóa chính mình')); users=users.filter(function(u){return u.username!==b.username;}); store('qlts_demo_users',users); return res({ok:true}); }
+      throw new Error(t('Không rõ thao tác'));
     }catch(e){ rej(e); }
   }, 250); });
 }
@@ -474,25 +511,25 @@ function showApp(){
   $('loginView').hidden=true; $('deskView').hidden=false; $('mobView').hidden=false;
   var u=session.user, ini=(u.name||u.username).trim().split(/\s+/).slice(-1)[0].charAt(0)||'?';
   $('dAv').textContent=ini; $('mAv').textContent=ini; $('dName').textContent=u.name||u.username;
-  $('dRole').textContent = u.role==='admin' ? 'Quản trị viên' : (u.canImport ? 'Người dùng · được import' : 'Người dùng');
+  $('dRole').textContent = u.role==='admin' ? t('Quản trị viên') : (u.canImport ? t('Người dùng · được import') : t('Người dùng'));
   loadUsage();
   render();
-  if(!provState.started){ provState.started=true; playProv(); startNavFlash(); }
+  if(!provState.started){ provState.started=true; playProv(); startNavFlash(); provState.loop=setInterval(cycleProv, 6500); }
   paintFxBtn();
   paintSoundBtn();
 }
 $('loginForm').addEventListener('submit', function(e){
   e.preventDefault();
-  var btn=$('lgBtn'); btn.disabled=true; btn.textContent='Đang đăng nhập…'; $('lgErr').hidden=true;
+  var btn=$('lgBtn'); btn.disabled=true; btn.textContent=t('Đang đăng nhập…'); $('lgErr').hidden=true;
   api('login',{username:$('lgUser').value.trim().toLowerCase(),password:$('lgPass').value})
-    .then(function(r){ session={token:r.token,user:r.user}; saveSession(session,$('lgRemember').checked); $('lgPass').value=''; state.view='apps'; state.tab='home'; showApp(); toast('Xin chào, '+(r.user.name||r.user.username)); })
-    .catch(function(err){ $('lgErr').textContent=err.message||'Không kết nối được máy chủ'; $('lgErr').hidden=false; })
-    .then(function(){ btn.disabled=false; btn.textContent='Đăng nhập'; });
+    .then(function(r){ session={token:r.token,user:r.user}; saveSession(session,$('lgRemember').checked); $('lgPass').value=''; state.view='apps'; state.tab='home'; showApp(); toast(t('Xin chào, ')+(r.user.name||r.user.username)); })
+    .catch(function(err){ $('lgErr').textContent=err.message||t('Không kết nối được máy chủ'); $('lgErr').hidden=false; })
+    .then(function(){ btn.disabled=false; btn.textContent=t('Đăng nhập'); });
 });
 function logout(){
   var s=session; clearSession(); showLogin();
   if(s) { session=s; api('logout').catch(function(){}).then(function(){ session=null; }); }
-  toast('Đã đăng xuất');
+  toast(t('Đã đăng xuất'));
 }
 
 /* =====================================================================
@@ -563,9 +600,9 @@ function playSound(name){
   }catch(e){}
 }
 function paintSoundBtn(){
-  document.querySelectorAll('.sound-btn').forEach(function(b){
+  document.querySelectorAll('.sound-btn:not(.fx-btn)').forEach(function(b){
     b.setAttribute('aria-pressed', sound.on); b.querySelector('.snd-ic').innerHTML = sound.on?SPK_ON:SPK_OFF;
-    b.querySelector('.snd-tx').textContent = 'Âm thanh: '+(sound.on?'Bật':'Tắt');
+    b.querySelector('.snd-tx').textContent = t('Âm thanh: ')+(sound.on?t('Bật'):t('Tắt'));
   });
 }
 /* =====================================================================
@@ -573,7 +610,6 @@ function paintSoundBtn(){
    ===================================================================== */
 var fx = {on: store('qlts_fx')!==false, raf:0, off:0, P:0, t0:0};
 var FX_IC='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
-var EDGE_TEXT = 'NATCOM HAITI  ·  PHÒNG QUẢN LÝ TÀI SẢN  ·  CỔNG ỨNG DỤNG QLTS  ·  BYENVENI  ·  CHÀO MỪNG  ·  ';
 function edgePath(W,H,i,r){
   var seg = 'H'+(W-i-r)+' A'+r+' '+r+' 0 0 1 '+(W-i)+' '+(i+r)+' V'+(H-i-r)+' A'+r+' '+r+' 0 0 1 '+(W-i-r)+' '+(H-i)+
             ' H'+(i+r)+' A'+r+' '+r+' 0 0 1 '+i+' '+(H-i-r)+' V'+(i+r)+' A'+r+' '+r+' 0 0 1 '+(i+r)+' '+i;
@@ -590,12 +626,8 @@ function buildEdge(){
     '<path id="edgeP" d="'+t.d2+'"/></defs>'+
     '<path d="'+b.d+'" fill="none" stroke="url(#rbG)" stroke-width="3" stroke-linecap="round" opacity=".9" id="edgeComet" stroke-dasharray="'+(b.P*0.22).toFixed(0)+' '+(b.P).toFixed(0)+'"/>'+
     '<path d="'+b.d+'" fill="none" stroke="url(#rbG)" stroke-width="1" opacity=".35"/>'+
-    '<text fill="url(#rbG)" dy="4"><textPath href="#edgeP" id="edgeTP"></textPath></text>';
-  var tp=$('edgeTP'), txt='';
-  tp.textContent = EDGE_TEXT; var one = tp.getComputedTextLength() || 600;
-  var n = Math.max(1, Math.round(t.P / one)); for(var k=0;k<n;k++) txt += EDGE_TEXT;
-  tp.textContent = txt; tp.setAttribute('textLength', t.P.toFixed(1)); tp.setAttribute('lengthAdjust','spacing');
-  fx.P = t.P; fx.bP = b.P;
+    '';
+  fx.P = 0; fx.bP = b.P;
 }
 function edgeTick(ts){
   if(!fx.on){ fx.raf=0; return; }
@@ -610,11 +642,11 @@ function edgeTick(ts){
 function startEdge(){ document.body.classList.toggle('fx-off', !fx.on); if(!fx.on) return; buildEdge(); if(!fx.raf) fx.raf=requestAnimationFrame(edgeTick); }
 var edgeRT; window.addEventListener('resize', function(){ clearTimeout(edgeRT); edgeRT=setTimeout(function(){ if(fx.on) buildEdge(); },150); });
 function paintFxBtn(){
-  document.querySelectorAll('.fx-btn').forEach(function(b){ b.setAttribute('aria-pressed', fx.on); b.querySelector('.fx-ic').innerHTML=FX_IC; b.querySelector('.fx-tx').textContent='Hiệu ứng: '+(fx.on?'Bật':'Tắt'); });
+  document.querySelectorAll('.fx-btn').forEach(function(b){ b.setAttribute('aria-pressed', fx.on); b.querySelector('.fx-ic').innerHTML=FX_IC; b.querySelector('.fx-tx').textContent=t('Hiệu ứng: ')+(fx.on?t('Bật'):t('Tắt')); });
 }
-function toggleFx(){ fx.on=!fx.on; store('qlts_fx', fx.on); paintFxBtn(); startEdge(); if(fx.on) runNavFlash(); toast(fx.on?'Đã bật hiệu ứng':'Đã tắt hiệu ứng'); if(state.tab==='account') renderMob(); }
+function toggleFx(){ fx.on=!fx.on; store('qlts_fx', fx.on); paintFxBtn(); startEdge(); if(fx.on) runNavFlash(); toast(fx.on?t('Đã bật hiệu ứng'):t('Đã tắt hiệu ứng')); if(state.tab==='account') renderMob(); }
 
-function toggleSound(){ sound.on=!sound.on; store('qlts_sound', sound.on); paintSoundBtn(); if(sound.on) playSound('ok'); toast(sound.on?'Đã bật âm thanh khi bấm':'Đã tắt âm thanh'); if(state.tab==='account') renderMob(); }
+function toggleSound(){ sound.on=!sound.on; store('qlts_sound', sound.on); paintSoundBtn(); if(sound.on) playSound('ok'); toast(sound.on?t('Đã bật âm thanh khi bấm'):t('Đã tắt âm thanh')); if(state.tab==='account') renderMob(); }
 
 /* =====================================================================
    DANH MỤC NHẤP NHÁY — ánh sáng lướt qua các mục bên trái, mỗi vòng
@@ -637,12 +669,12 @@ var NAV_COLORS = [
   ['#F97316','rgba(249,115,22,.30)','rgba(255,190,130,.45)']
 ];
 var NAV_PATTERNS = [
-  function(n){ return range(n).map(function(i){return [i, i*110];}); },                         // trên xuống dưới
-  function(n){ return range(n).map(function(i){return [i, (n-1-i)*110];}); },                   // dưới lên trên
-  function(n){ var c=(n-1)/2; return range(n).map(function(i){return [i, Math.abs(i-c)*150];}); },  // từ giữa tỏa ra
-  function(n){ return range(n).map(function(i){return [i, (i%2?Math.ceil(n/2)+ (i>>1) : i>>1)*120];}); }, // so le
-  function(n){ return range(n).map(function(i){return [i, 0];}).concat(range(n).map(function(i){return [i, 520];})); }, // nháy đồng loạt 2 lần
-  function(n){ return range(n).map(function(i){return [i, i*70];}).concat(range(n).map(function(i){return [i, 900+(n-1-i)*70];})); } // xuống rồi lên
+  function(n){ return range(n).map(function(i){return [i, i*75];}); },                         // trên xuống dưới
+  function(n){ return range(n).map(function(i){return [i, (n-1-i)*75];}); },                   // dưới lên trên
+  function(n){ var c=(n-1)/2; return range(n).map(function(i){return [i, Math.abs(i-c)*100];}); },  // từ giữa tỏa ra
+  function(n){ return range(n).map(function(i){return [i, (i%2?Math.ceil(n/2)+ (i>>1) : i>>1)*85];}); }, // so le
+  function(n){ return range(n).map(function(i){return [i, 0];}).concat(range(n).map(function(i){return [i, 380];})); }, // nháy đồng loạt 2 lần
+  function(n){ return range(n).map(function(i){return [i, i*50];}).concat(range(n).map(function(i){return [i, 620+(n-1-i)*50];})); } // xuống rồi lên
 ];
 function range(n){ var a=[]; for(var i=0;i<n;i++) a.push(i); return a; }
 var navFx = {cycle: (store('qlts_prov_visit')||0), timer:null, paused:false};
@@ -658,14 +690,14 @@ function runNavFlash(){
       var cc = RAINBOW[(p[0] + navFx.cycle) % RAINBOW.length];
       b.style.setProperty('--fc', cc[0]); b.style.setProperty('--fbg', cc[1]); b.style.setProperty('--fsh', cc[2]);
       b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
-      setTimeout(function(){ b.classList.remove('flash'); }, 520);
+      setTimeout(function(){ b.classList.remove('flash'); }, 420);
     }, p[1]);
   });
 }
 function startNavFlash(){
   clearInterval(navFx.timer);
   setTimeout(runNavFlash, 700);
-  navFx.timer = setInterval(runNavFlash, 9000);
+  navFx.timer = setInterval(runNavFlash, 5000);
   var side=document.querySelector('.side');
   if(side && !side._fx){ side._fx=1;
     side.addEventListener('mouseenter', function(){ navFx.paused=true; });
@@ -678,19 +710,19 @@ function startNavFlash(){
    Bấm vào câu để đổi câu khác. (Dịch tiếng Việt mang tính diễn ý.)
    ===================================================================== */
 var PROVERBS = [
-  ['Piti piti zwazo fè nich li.', 'Từng chút một, chim cũng làm xong tổ.'],
-  ['Men anpil, chay pa lou.', 'Nhiều tay góp sức thì gánh không nặng.'],
-  ['Dèyè mòn gen mòn.', 'Sau núi này còn có núi khác.'],
-  ['Sa ou plante, se li ou rekòlte.', 'Gieo gì thì gặt nấy.'],
-  ['Mache chache pa janm dòmi san soupe.', 'Người chịu khó đi tìm không bao giờ đi ngủ với bụng đói.'],
-  ['Sak vid pa kanpe.', 'Bao rỗng thì không đứng vững.'],
-  ['Wòch nan dlo pa konnen doulè wòch nan solèy.', 'Đá dưới nước không hiểu nỗi khổ của đá phơi nắng.'],
-  ['Kreyon Bondye pa gen gòm.', 'Bút chì của Trời không có cục tẩy.'],
-  ['Chak jou pa Dimanch.', 'Không phải ngày nào cũng là Chủ nhật.'],
-  ['Lespwa fè viv.', 'Hy vọng giúp ta sống.'],
-  ['Bay kou bliye, pote mak sonje.', 'Người đánh thì quên, người mang sẹo thì nhớ.'],
-  ['Kay koule twonpe solèy, men li pa twonpe lapli.', 'Nhà dột lừa được nắng, nhưng không lừa được mưa.'],
-  ['Tout moun se moun.', 'Ai cũng là con người, đáng được tôn trọng.']
+  ['Piti piti zwazo fè nich li.', 'Từng chút một, chim cũng làm xong tổ.', "Little by little, the bird builds its nest."],
+  ['Men anpil, chay pa lou.', 'Nhiều tay góp sức thì gánh không nặng.', "Many hands make the load light."],
+  ['Dèyè mòn gen mòn.', 'Sau núi này còn có núi khác.', "Beyond the mountains, there are more mountains."],
+  ['Sa ou plante, se li ou rekòlte.', 'Gieo gì thì gặt nấy.', "You reap what you sow."],
+  ['Mache chache pa janm dòmi san soupe.', 'Người chịu khó đi tìm không bao giờ đi ngủ với bụng đói.', "Those who keep searching never go to bed hungry."],
+  ['Sak vid pa kanpe.', 'Bao rỗng thì không đứng vững.', "An empty sack cannot stand up."],
+  ['Wòch nan dlo pa konnen doulè wòch nan solèy.', 'Đá dưới nước không hiểu nỗi khổ của đá phơi nắng.', "The rock in the water does not know the pain of the rock in the sun."],
+  ['Kreyon Bondye pa gen gòm.', 'Bút chì của Trời không có cục tẩy.', "God's pencil has no eraser."],
+  ['Chak jou pa Dimanch.', 'Không phải ngày nào cũng là Chủ nhật.', "Not every day is Sunday."],
+  ['Lespwa fè viv.', 'Hy vọng giúp ta sống.', "Hope keeps us alive."],
+  ['Bay kou bliye, pote mak sonje.', 'Người đánh thì quên, người mang sẹo thì nhớ.', "The one who strikes forgets; the one who bears the scar remembers."],
+  ['Kay koule twonpe solèy, men li pa twonpe lapli.', 'Nhà dột lừa được nắng, nhưng không lừa được mưa.', "A leaky roof can fool the sun, but not the rain."],
+  ['Tout moun se moun.', 'Ai cũng là con người, đáng được tôn trọng.', "Every person is a person, worthy of respect."]
 ];
 var FX = ['pDrop','pWave','pZoom','pFly','pFlip','pSpin'];
 var provState = (function(){
@@ -699,7 +731,7 @@ var provState = (function(){
   return {i: v % PROVERBS.length, fx: FX[(v*5+3) % FX.length], played:false, timer:null};
 })();
 function provHtml(){
-  var p = PROVERBS[provState.i], k = 0, step = 0.045, words = p[0].split(' ');
+  var p = PROVERBS[provState.i].slice(); p[1] = LANG==='vi' ? p[1] : p[2]; var k = 0, step = 0.045, words = p[0].split(' ');
   var total = (p[0].replace(/ /g,'').length)*step + 0.8;
   var html = words.map(function(w){
     return '<span class="prov-w">'+Array.from(w).map(function(ch){
@@ -708,10 +740,10 @@ function provHtml(){
       k++; return '<span class="prov-l" style="'+st+'">'+esc(ch)+'</span>';
     }).join('')+'</span>';
   }).join(' ');
-  return '<button type="button" class="prov'+(provState.played?' still':'')+'" data-act="nextProv" aria-label="Châm ngôn Haiti: '+esc(p[0])+' — '+esc(p[1])+'. Bấm để đổi câu khác.">'+
-    '<span class="prov-tag" aria-hidden="true">Pwovèb ayisyen · Châm ngôn Haiti</span>'+
+  return '<button type="button" class="prov'+(provState.played?' still':'')+t('" data-act="nextProv" aria-label="Châm ngôn Haiti: ')+esc(p[0])+' — '+esc(p[1])+t('. Bấm để đổi câu khác.">')+
+    t('<span class="prov-tag" aria-hidden="true">Pwovèb ayisyen · Châm ngôn Haiti</span>')+
     '<span class="prov-ht" aria-hidden="true">“'+html+'”</span>'+
-    '<span class="prov-vi" aria-hidden="true" style="--vd:'+(provState.played?0:total).toFixed(2)+'s">'+esc(p[1])+'</span></button>';
+    '<span class="prov-vi" aria-hidden="true" style="--vd:'+(provState.played?0:total).toFixed(2)+'s'+(provState.same?';animation:none;opacity:1':'')+'">'+esc(p[1])+'</span></button>';
 }
 function provDuration(){ return (PROVERBS[provState.i][0].replace(/ /g,'').length*0.045 + 1.6)*1000; }
 function playProv(){
@@ -720,8 +752,15 @@ function playProv(){
   var d=document.querySelector('#dMain .prov-slot'); if(d) d.innerHTML = provHtml();
   provState.timer = setTimeout(function(){ provState.played = true; }, provDuration());
 }
+function cycleProv(){
+  if(!fx.on || document.hidden || !session) return;
+  provState.n = (provState.n||0) + 1;
+  provState.fx = FX[(FX.indexOf(provState.fx)+1) % FX.length];
+  if(provState.n % 3 === 0){ provState.i = (provState.i+1) % PROVERBS.length; provState.same=false; } else provState.same=true;
+  playProv();
+}
 function nextProv(){
-  provState.i = (provState.i+1) % PROVERBS.length;
+  provState.i = (provState.i+1) % PROVERBS.length; provState.same=false; provState.n=0;
   var v=store('qlts_prov_visit'); store('qlts_prov_visit', (typeof v==='number'?v:0)+1);
   provState.fx = FX[(FX.indexOf(provState.fx)+1) % FX.length];
   playProv();
@@ -731,13 +770,13 @@ function match(a){ if(!state.q) return true; return norm(a.name+' '+a.desc).inde
 var LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function href(a){ return (a.url && canUse(a)) ? esc(a.url) : '#'; }
 function soonAttr(a){ if(!canUse(a)) return ' data-locked="'+a.id+'"'; return a.url ? ' data-app="'+a.id+'"' : ' data-soon="1"'; }
-function tailTag(a){ if(!canUse(a)) return '<span class="lock-tag" title="Chưa được cấp quyền">'+LOCK+'<span class="sr">Chưa được cấp quyền</span></span>'; return a.url ? CHEV : '<span class="soon-tag">Sắp có</span>'; }
-function helloText(){ var h=new Date().getHours(); return h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'; }
+function tailTag(a){ if(!canUse(a)) return t('<span class="lock-tag" title="Chưa được cấp quyền">')+LOCK+t('<span class="sr">Chưa được cấp quyền</span></span>'); return a.url ? CHEV : t('<span class="soon-tag">Sắp có</span>'); }
+function helloText(){ var h=new Date().getHours(); return h<11?t('Chào buổi sáng'):h<14?t('Chào buổi trưa'):h<18?t('Chào buổi chiều'):t('Chào buổi tối'); }
 
 function rowHtml(a){
   var on=pins.indexOf(a.id)>-1;
   return '<div class="row'+(canUse(a)?'':' locked')+'"><a href="'+href(a)+'"'+soonAttr(a)+'><span class="ic">'+svg(ICON[a.id],'#C2410C')+'</span><span class="tx"><b>'+esc(a.name)+'</b><small>'+esc(a.desc)+'</small></span>'+tailTag(a)+'</a>'+
-    '<button type="button" class="pin" data-pin="'+a.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Bỏ ghim ':'Ghim ')+esc(a.name)+'">'+(on?STAR_ON:STAR_OFF)+'</button></div>';
+    '<button type="button" class="pin" data-pin="'+a.id+'" aria-pressed="'+on+'" aria-label="'+(on?t('Bỏ ghim '):'Ghim ')+esc(a.name)+'">'+(on?STAR_ON:STAR_OFF)+'</button></div>';
 }
 
 function render(){
@@ -747,21 +786,21 @@ function render(){
 
 function renderDeskNav(){
   var apps=APPS;
-  var h='<button type="button" data-g="all" class="'+(state.view==='apps'&&state.group==='all'?'on':'')+'">Trang chủ<span>'+apps.length+'</span></button>';
+  var h='<button type="button" data-g="all" class="'+(state.view==='apps'&&state.group==='all'?'on':'')+t('">Trang chủ<span>')+apps.length+'</span></button>';
   GROUPS.forEach(function(g){ var n=apps.filter(function(a){return a.g===g.id;}).length; if(!n) return;
     h+='<button type="button" data-g="'+g.id+'" class="'+(state.view==='apps'&&state.group===g.id?'on':'')+'">'+esc(g.name)+'<span>'+n+'</span></button>'; });
   $('dNav').innerHTML=h;
   var a='';
   if(canImport()||isAdmin()){
-    a+='<div class="side-label">Quản trị</div><nav class="nav" aria-label="Quản trị">';
-    if(canImport()) a+='<button type="button" data-view="import" class="'+(state.view==='import'?'on':'')+'">Import dữ liệu</button>';
-    if(isAdmin()) a+='<button type="button" data-view="users" class="'+(state.view==='users'?'on':'')+'">Người dùng &amp; quyền</button>';
+    a+=t('<div class="side-label">Quản trị</div><nav class="nav" aria-label="Quản trị">');
+    if(canImport()) a+='<button type="button" data-view="import" class="'+(state.view==='import'?'on':'')+t('">Import dữ liệu</button>');
+    if(isAdmin()) a+='<button type="button" data-view="users" class="'+(state.view==='users'?'on':'')+t('">Người dùng &amp; quyền</button>');
     a+='</nav>';
   }
-  a+='<div class="side-label">Cá nhân</div><nav class="nav"><button type="button" data-view="password" class="'+(state.view==='password'?'on':'')+'">Đổi mật khẩu</button></nav>';
+  a+=t('<div class="side-label">Cá nhân</div><nav class="nav"><button type="button" data-view="password" class="')+(state.view==='password'?'on':'')+t('">Đổi mật khẩu</button></nav>');
   $('dAdminNav').innerHTML=a;
   $('dSearchBox').style.visibility = state.view==='apps' ? 'visible' : 'hidden';
-  $('dCrumb').textContent = state.view==='import'?'Import dữ liệu':state.view==='users'?'Người dùng & quyền':state.view==='password'?'Đổi mật khẩu':(state.group==='all'?'Trang chủ':byGroup(state.group).name);
+  $('dCrumb').textContent = state.view==='import'?t('Import dữ liệu'):state.view==='users'?t('Người dùng & quyền'):state.view==='password'?t('Đổi mật khẩu'):(state.group==='all'?t('Trang chủ'):byGroup(state.group).name);
 }
 
 function renderDeskMain(){
@@ -774,26 +813,26 @@ function renderDeskMain(){
   if(!state.q){
     var q=''; quickList(4).forEach(function(a){
       q+='<a class="qa" href="'+href(a)+'"'+soonAttr(a)+'>'+svg(ICON[a.id],'#C2410C',20,1.9)+'<span>'+esc(a.name)+'</span>'+tailTag(a)+'</a>'; });
-    if(!q) q='<p style="margin:0;font-size:14px">Chưa có ứng dụng — bấm ☆ để ghim, hoặc cứ dùng, tool hay mở sẽ tự hiện ở đây.</p>';
+    if(!q) q=t('<p style="margin:0;font-size:14px">Chưa có ứng dụng — bấm ☆ để ghim, hoặc cứ dùng, tool hay mở sẽ tự hiện ở đây.</p>');
     h+='<section class="hero"><span class="ring" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>'+
-       '<div class="hero-l"><span class="eyebrow">Hệ thống ứng dụng nội bộ</span><h1>'+helloText()+', '+esc(u.name||u.username)+'</h1><div class="prov-slot">'+provHtml()+'</div><p style="font-size:13px;opacity:.95">Bạn được cấp quyền '+mine+'/'+apps.length+' ứng dụng'+(canImport()?' và được import dữ liệu cho các tool':'')+'. Ứng dụng có biểu tượng khóa cần xin quyền từ Phòng QLTS.</p></div>'+
-       '<div class="hero-r"><span class="eyebrow">Truy cập nhanh</span><div style="display:flex;flex-direction:column;gap:10px">'+q+'</div></div></section>';
+       t('<div class="hero-l"><span class="eyebrow">Hệ thống ứng dụng nội bộ</span><h1>')+helloText()+', '+esc(u.name||u.username)+'</h1><div class="prov-slot">'+provHtml()+t('</div><p style="font-size:13px;opacity:.95">Bạn được cấp quyền ')+mine+'/'+apps.length+t(' ứng dụng')+(canImport()?t(' và được import dữ liệu cho các tool'):'')+t('. Ứng dụng có biểu tượng khóa cần xin quyền từ Phòng QLTS.</p></div>')+
+       t('<div class="hero-r"><span class="eyebrow">Truy cập nhanh</span><div style="display:flex;flex-direction:column;gap:10px">')+q+'</div></div></section>';
   }
   var cols='';
   GROUPS.forEach(function(g){
     if(state.group!=='all'&&state.group!==g.id) return;
     var list=sortApps(apps.filter(function(a){return a.g===g.id&&match(a);})); if(!list.length) return;
-    cols+='<div class="panel"><div class="panel-h"><b>'+esc(g.name)+'</b><span class="chip">'+list.length+' ứng dụng</span></div>'+list.map(rowHtml).join('')+'</div>';
+    cols+='<div class="panel"><div class="panel-h"><b>'+esc(g.name)+'</b><span class="chip">'+list.length+t(' ứng dụng</span></div>')+list.map(rowHtml).join('')+'</div>';
   });
-  var title = state.q ? 'Kết quả tìm “'+esc(state.q)+'”' : (state.group==='all'?'Tất cả ứng dụng':esc(byGroup(state.group).name));
-  h+='<section style="display:flex;flex-direction:column;gap:14px"><div class="sec-h"><h2>'+title+'</h2><small>Tự sắp xếp theo thói quen sử dụng · bấm ☆ để ghim</small></div>'+
-     '<div class="cols">'+(cols||'<div class="empty">Không tìm thấy ứng dụng phù hợp.</div>')+'</div></section>';
-  h+='<p class="foot">© '+new Date().getFullYear()+' Natcom Haiti · Phòng Quản lý tài sản</p>';
+  var title = state.q ? t('Kết quả tìm “')+esc(state.q)+'”' : (state.group==='all'?t('Tất cả ứng dụng'):esc(byGroup(state.group).name));
+  h+='<section style="display:flex;flex-direction:column;gap:14px"><div class="sec-h"><h2>'+title+t('</h2><small>Tự sắp xếp theo thói quen sử dụng · bấm ☆ để ghim</small></div>')+
+     '<div class="cols">'+(cols||t('<div class="empty">Không tìm thấy ứng dụng phù hợp.</div>'))+'</div></section>';
+  h+='<p class="foot">© '+new Date().getFullYear()+t(' Natcom Haiti · Phòng Quản lý tài sản</p>');
   m.innerHTML=h;
 }
 
 function tile(a,i){
-  var ok=canUse(a); return '<a class="app'+(!ok?' locked':(a.url?'':' soon'))+'" href="'+href(a)+'"'+soonAttr(a)+'><span class="sq '+(i%2?'soft':'solid')+'">'+svg(ICON[a.id],i%2?'#C2410C':'#FFFFFF',24)+'</span><b>'+esc(a.name)+'</b>'+(!ok?'<i>Khóa</i>':(a.url?'':'<i>Sắp có</i>'))+'</a>';
+  var ok=canUse(a); return '<a class="app'+(!ok?' locked':(a.url?'':' soon'))+'" href="'+href(a)+'"'+soonAttr(a)+'><span class="sq '+(i%2?'soft':'solid')+'">'+svg(ICON[a.id],i%2?'#C2410C':'#FFFFFF',24)+'</span><b>'+esc(a.name)+'</b>'+(!ok?t('<i>Khóa</i>'):(a.url?'':t('<i>Sắp có</i>')))+'</a>';
 }
 function renderMob(){
   $('mHello').textContent = helloText()+', '+(session.user.name||session.user.username);
@@ -804,43 +843,43 @@ function renderMob(){
   if(state.tab==='password'){ s.innerHTML=backBtn()+passwordHtml(); return; }
   if(state.tab==='account'){
     var u=session.user;
-    h+='<section class="m-sec m-acc"><h2>Tài khoản</h2><div class="who" style="padding:4px 0 8px"><span class="av">'+esc(($('mAv').textContent))+'</span><span><b style="color:var(--ink)">'+esc(u.name||u.username)+'</b><small style="color:var(--muted)">'+esc(u.username)+' · '+(u.role==='admin'?'Quản trị viên':'Người dùng')+'</small></span></div>';
-    if(canImport()) h+='<button type="button" class="btn ghost" data-tab="import">'+svg(ICON.upload,'#C2410C',18)+'Import dữ liệu</button>';
-    if(isAdmin()) h+='<button type="button" class="btn ghost" data-tab="users">'+svg(ICON.users,'#C2410C',18)+'Người dùng &amp; quyền</button>';
-    h+='<button type="button" class="btn ghost" data-tab="password">'+svg(ICON.key,'#C2410C',18)+'Đổi mật khẩu</button>';
-    h+='<button type="button" class="btn ghost" data-act="toggleSound" aria-pressed="'+sound.on+'">'+(sound.on?SPK_ON:SPK_OFF)+' Âm thanh khi bấm: '+(sound.on?'Bật':'Tắt')+'</button>';
-    h+='<button type="button" class="btn ghost" data-act="toggleFx" aria-pressed="'+fx.on+'">'+FX_IC+' Hiệu ứng cầu vồng: '+(fx.on?'Bật':'Tắt')+'</button>';
-    h+='<button type="button" class="btn dark" data-act="logout">Đăng xuất</button></section>';
+    h+=t('<section class="m-sec m-acc"><h2>Tài khoản</h2><div class="who" style="padding:4px 0 8px"><span class="av">')+esc(($('mAv').textContent))+'</span><span><b style="color:var(--ink)">'+esc(u.name||u.username)+'</b><small style="color:var(--muted)">'+esc(u.username)+' · '+(u.role==='admin'?t('Quản trị viên'):t('Người dùng'))+'</small></span></div>';
+    if(canImport()) h+='<button type="button" class="btn ghost" data-tab="import">'+svg(ICON.upload,'#C2410C',18)+t('Import dữ liệu</button>');
+    if(isAdmin()) h+='<button type="button" class="btn ghost" data-tab="users">'+svg(ICON.users,'#C2410C',18)+t('Người dùng &amp; quyền</button>');
+    h+='<button type="button" class="btn ghost" data-tab="password">'+svg(ICON.key,'#C2410C',18)+t('Đổi mật khẩu</button>');
+    h+='<button type="button" class="btn ghost" data-act="toggleSound" aria-pressed="'+sound.on+'">'+(sound.on?SPK_ON:SPK_OFF)+t(' Âm thanh khi bấm: ')+(sound.on?t('Bật'):t('Tắt'))+'</button>';
+    h+='<button type="button" class="btn ghost" data-act="toggleFx" aria-pressed="'+fx.on+'">'+FX_IC+t(' Hiệu ứng cầu vồng: ')+(fx.on?t('Bật'):t('Tắt'))+'</button>';
+    h+=t('<button type="button" class="btn dark" data-act="logout">Đăng xuất</button></section>');
   } else if(state.tab==='pins'){
     var sorted=sortApps(apps).sort(function(x,y){return (pins.indexOf(y.id)>-1)-(pins.indexOf(x.id)>-1);}).filter(match);
-    h+='<section class="m-sec"><h2>Chọn ứng dụng để ghim</h2><p class="m-note">Bấm ☆ để ghim — ứng dụng đã ghim hiện ở đầu Trang chủ.</p></section><div>'+sorted.map(rowHtml).join('')+'</div>';
+    h+=t('<section class="m-sec"><h2>Chọn ứng dụng để ghim</h2><p class="m-note">Bấm ☆ để ghim — ứng dụng đã ghim hiện ở đầu Trang chủ.</p></section><div>')+sorted.map(rowHtml).join('')+'</div>';
   } else {
     var pinned=quickList(8).filter(match);
-    if(pinned.length&&!state.q) h+='<section class="m-sec"><h2>Truy cập nhanh</h2><div class="grid4">'+pinned.map(tile).join('')+'</div></section>';
+    if(pinned.length&&!state.q) h+=t('<section class="m-sec"><h2>Truy cập nhanh</h2><div class="grid4">')+pinned.map(tile).join('')+'</div></section>';
     GROUPS.forEach(function(g){ var list=sortApps(apps.filter(function(a){return a.g===g.id&&match(a);})); if(!list.length) return;
       h+='<section class="m-sec"><h2>'+esc(g.name)+'</h2><div class="grid4">'+list.map(tile).join('')+'</div></section>'; });
-    if(!h) h='<p class="m-note" style="text-align:center;padding:20px 0">Không tìm thấy ứng dụng phù hợp.</p>';
+    if(!h) h=t('<p class="m-note" style="text-align:center;padding:20px 0">Không tìm thấy ứng dụng phù hợp.</p>');
   }
-  h+='<p class="m-note" style="text-align:center">© '+new Date().getFullYear()+' Natcom Haiti · Phòng QLTS</p>';
+  h+='<p class="m-note" style="text-align:center">© '+new Date().getFullYear()+t(' Natcom Haiti · Phòng QLTS</p>');
   s.innerHTML=h;
 }
-function backBtn(){ return '<button type="button" class="btn ghost sm" data-tab="account" style="align-self:flex-start">← Tài khoản</button>'; }
+function backBtn(){ return t('<button type="button" class="btn ghost sm" data-tab="account" style="align-self:flex-start">← Tài khoản</button>'); }
 
 /* =====================================================================
    ĐỔI MẬT KHẨU
    ===================================================================== */
 function passwordHtml(){
-  return '<div class="panel" style="max-width:520px;width:100%"><div class="panel-h"><b>Đổi mật khẩu</b></div><form class="panel-b pw-form" style="display:flex;flex-direction:column;gap:14px">'+
-    '<label class="field">Mật khẩu hiện tại<input type="password" name="old" autocomplete="current-password" required></label>'+
-    '<label class="field">Mật khẩu mới (ít nhất 6 ký tự)<input type="password" name="nw" autocomplete="new-password" minlength="6" required></label>'+
-    '<label class="field">Nhập lại mật khẩu mới<input type="password" name="nw2" autocomplete="new-password" minlength="6" required></label>'+
-    '<button class="btn" type="submit">Lưu mật khẩu</button></form></div>';
+  return t('<div class="panel" style="max-width:520px;width:100%"><div class="panel-h"><b>Đổi mật khẩu</b></div><form class="panel-b pw-form" style="display:flex;flex-direction:column;gap:14px">')+
+    t('<label class="field">Mật khẩu hiện tại<input type="password" name="old" autocomplete="current-password" required></label>')+
+    t('<label class="field">Mật khẩu mới (ít nhất 6 ký tự)<input type="password" name="nw" autocomplete="new-password" minlength="6" required></label>')+
+    t('<label class="field">Nhập lại mật khẩu mới<input type="password" name="nw2" autocomplete="new-password" minlength="6" required></label>')+
+    t('<button class="btn" type="submit">Lưu mật khẩu</button></form></div>');
 }
 document.addEventListener('submit', function(e){
   if(!e.target.classList.contains('pw-form')) return;
   e.preventDefault(); var f=e.target;
-  if(f.nw.value!==f.nw2.value){ toast('Mật khẩu nhập lại không khớp'); return; }
-  api('changePassword',{oldPassword:f.old.value,newPassword:f.nw.value}).then(function(){ toast('Đã đổi mật khẩu'); f.reset(); }).catch(handleErr);
+  if(f.nw.value!==f.nw2.value){ toast(t('Mật khẩu nhập lại không khớp')); return; }
+  api('changePassword',{oldPassword:f.old.value,newPassword:f.nw.value}).then(function(){ toast(t('Đã đổi mật khẩu')); f.reset(); }).catch(handleErr);
 });
 
 /* =====================================================================
@@ -851,21 +890,21 @@ var fileSeq = 0;
 function importHtml(p){
   var opts=FILE_TYPES.map(function(t){return '<li style="margin:2px 0"><b>'+esc(t.name)+'</b> → '+t.tools.map(function(id){var a=byId(id);return a?esc(a.name):id;}).join(', ')+'</li>';}).join('');
   var h='<section style="display:flex;flex-direction:column;gap:18px;width:100%">';
-  h+='<div class="sec-h"><h2>Import dữ liệu cho các tool</h2><small>Hỗ trợ .xlsx, .xls, .xlsb, .csv</small></div>';
-  h+='<label class="drop" data-drop="1">'+svg(ICON.upload,'#C2410C',32)+'<b>Kéo thả file vào đây hoặc bấm để chọn</b><small>Có thể chọn nhiều file một lúc. Hệ thống tự nhận loại file theo tên và kiểm tra trước khi lưu.</small>'+
+  h+=t('<div class="sec-h"><h2>Import dữ liệu cho các tool</h2><small>Hỗ trợ .xlsx, .xls, .xlsb, .csv</small></div>');
+  h+='<label class="drop" data-drop="1">'+svg(ICON.upload,'#C2410C',32)+t('<b>Kéo thả file vào đây hoặc bấm để chọn</b><small>Có thể chọn nhiều file một lúc. Hệ thống tự nhận loại file theo tên và kiểm tra trước khi lưu.</small>')+
      '<input type="file" class="sr imp-input" multiple accept=".xlsx,.xls,.xlsb,.xlsm,.csv"></label>';
   h+='<div class="imp-list" style="display:flex;flex-direction:column;gap:12px"></div>';
-  h+='<details class="panel"><summary style="padding:14px 18px;cursor:pointer;font-weight:600;font-size:14px">Các loại file hệ thống nhận ('+FILE_TYPES.length+')</summary><ul style="margin:0;padding:0 18px 16px 36px;font-size:13px;line-height:1.5">'+opts+'</ul></details>';
-  h+='<div class="panel"><div class="panel-h"><b>Lịch sử import</b><button type="button" class="btn ghost sm" data-act="reloadLog">Tải lại</button></div><div class="tbl-wrap imp-log"><p style="padding:16px;margin:0;color:var(--muted);font-size:13px">Đang tải…</p></div></div>';
+  h+=t('<details class="panel"><summary style="padding:14px 18px;cursor:pointer;font-weight:600;font-size:14px">Các loại file hệ thống nhận (')+FILE_TYPES.length+')</summary><ul style="margin:0;padding:0 18px 16px 36px;font-size:13px;line-height:1.5">'+opts+'</ul></details>';
+  h+=t('<div class="panel"><div class="panel-h"><b>Lịch sử import</b><button type="button" class="btn ghost sm" data-act="reloadLog">Tải lại</button></div><div class="tbl-wrap imp-log"><p style="padding:16px;margin:0;color:var(--muted);font-size:13px">Đang tải…</p></div></div>');
   return h+'</section>';
 }
 function afterImportRender(root){ renderFileList(root); loadLog(root); }
 
 function detectType(name){ for(var i=0;i<FILE_TYPES.length;i++) if(FILE_TYPES[i].match && FILE_TYPES[i].match.test(name)) return FILE_TYPES[i].id; return ''; }
 function handleFiles(list){
-  if(typeof XLSX==='undefined'){ toast('Chưa tải được thư viện đọc Excel — kiểm tra mạng'); return; }
+  if(typeof XLSX==='undefined'){ toast(t('Chưa tải được thư viện đọc Excel — kiểm tra mạng')); return; }
   Array.prototype.forEach.call(list, function(f){
-    var item={id:++fileSeq,name:f.name,size:f.size,status:'wait',type:detectType(f.name),checks:[{s:'ok',t:'Đang đọc file…'}],header:[],rows:[],sheets:[],sheet:'',wb:null,progress:0,done:false};
+    var item={id:++fileSeq,name:f.name,size:f.size,status:'wait',type:detectType(f.name),checks:[{s:'ok',t:t('Đang đọc file…')}],header:[],rows:[],sheets:[],sheet:'',wb:null,progress:0,done:false};
     files.unshift(item); refreshImport();
     var rd=new FileReader();
     rd.onload=function(ev){
@@ -874,10 +913,10 @@ function handleFiles(list){
         item.sheets = item.wb.SheetNames.slice();
         item.sheet = pickSheet(item.wb);
         parseSheet(item);
-      }catch(err){ item.status='err'; item.checks=[{s:'err',t:'Không đọc được file: '+(err.message||err)+'. File có thể bị hỏng, có mật khẩu hoặc sai định dạng.'}]; }
+      }catch(err){ item.status='err'; item.checks=[{s:'err',t:t('Không đọc được file: ')+(err.message||err)+t('. File có thể bị hỏng, có mật khẩu hoặc sai định dạng.')}]; }
       validate(item); refreshImport();
     };
-    rd.onerror=function(){ item.status='err'; item.checks=[{s:'err',t:'Không đọc được file từ máy.'}]; refreshImport(); };
+    rd.onerror=function(){ item.status='err'; item.checks=[{s:'err',t:t('Không đọc được file từ máy.')}]; refreshImport(); };
     rd.readAsArrayBuffer(f);
   });
 }
@@ -907,48 +946,48 @@ function parseSheet(item){
 function validate(item){
   if(item.status==='err' && !item.wb) return;
   var c=[], err=false, warn=false;
-  c.push({s:'ok',t:'Đọc được file · '+item.sheets.length+' sheet · đang dùng sheet “'+item.sheet+'”'});
-  var t=ftype(item.type);
-  if(t) c.push({s:'ok',t:'Loại file: '+t.name+' → dùng cho '+t.tools.map(function(id){var a=byId(id);return a?a.name:id;}).join(', ')});
-  else { c.push({s:'err',t:'Không nhận ra loại file từ tên — hãy chọn loại file ở ô bên dưới.'}); err=true; }
-  if(item.headerRow<0||!item.header.length){ c.push({s:'err',t:'Sheet trống, không có dữ liệu.'}); err=true; }
-  else c.push({s:'ok',t:'Dòng tiêu đề: dòng '+(item.headerRow+1)+' · '+item.header.filter(Boolean).length+' cột'});
-  if(item.header.length && !item.rows.length){ c.push({s:'err',t:'Không có dòng dữ liệu nào dưới tiêu đề.'}); err=true; }
-  else if(item.rows.length) c.push({s:'ok',t:item.rows.length.toLocaleString('vi-VN')+' dòng dữ liệu'});
+  c.push({s:'ok',t:t('Đọc được file · ')+item.sheets.length+t(' sheet · đang dùng sheet “')+item.sheet+'”'});
+  var ft=ftype(item.type);
+  if(ft) c.push({s:'ok',t:t('Loại file: ')+ft.name+t(' → dùng cho ')+ft.tools.map(function(id){var a=byId(id);return a?a.name:id;}).join(', ')});
+  else { c.push({s:'err',t:t('Không nhận ra loại file từ tên — hãy chọn loại file ở ô bên dưới.')}); err=true; }
+  if(item.headerRow<0||!item.header.length){ c.push({s:'err',t:t('Sheet trống, không có dữ liệu.')}); err=true; }
+  else c.push({s:'ok',t:t('Dòng tiêu đề: dòng ')+(item.headerRow+1)+' · '+item.header.filter(Boolean).length+t(' cột')});
+  if(item.header.length && !item.rows.length){ c.push({s:'err',t:t('Không có dòng dữ liệu nào dưới tiêu đề.')}); err=true; }
+  else if(item.rows.length) c.push({s:'ok',t:item.rows.length.toLocaleString(LOCALE)+t(' dòng dữ liệu')});
   var emptyHead=item.header.filter(function(h){return h==='';}).length;
-  if(emptyHead){ c.push({s:'warn',t:emptyHead+' cột không có tiêu đề (sẽ đặt tên Cột_1, Cột_2…).'}); warn=true; }
+  if(emptyHead){ c.push({s:'warn',t:emptyHead+t(' cột không có tiêu đề (sẽ đặt tên Cột_1, Cột_2…).')}); warn=true; }
   var seen={}, dupH=[]; item.header.forEach(function(h){ var k=norm(h); if(!k) return; if(seen[k]) dupH.push(h); seen[k]=1; });
-  if(dupH.length){ c.push({s:'warn',t:'Tiêu đề bị trùng: '+dupH.join(', ')}); warn=true; }
-  if(t && t.need && t.need.length){
-    var hs=item.header.map(norm), miss=t.need.filter(function(n){ return !hs.some(function(h){return h.indexOf(norm(n))>-1;}); });
-    if(miss.length){ c.push({s:'err',t:'Thiếu cột bắt buộc: '+miss.join(', ')}); err=true; }
-    else c.push({s:'ok',t:'Đủ cột bắt buộc ('+t.need.length+')'});
+  if(dupH.length){ c.push({s:'warn',t:t('Tiêu đề bị trùng: ')+dupH.join(', ')}); warn=true; }
+  if(ft && ft.need && ft.need.length){
+    var hs=item.header.map(norm), miss=ft.need.filter(function(n){ return !hs.some(function(h){return h.indexOf(norm(n))>-1;}); });
+    if(miss.length){ c.push({s:'err',t:t('Thiếu cột bắt buộc: ')+miss.join(', ')}); err=true; }
+    else c.push({s:'ok',t:t('Đủ cột bắt buộc (')+ft.need.length+')'});
   }
   var dupR=0, keys={}; item.rows.forEach(function(r){ var k=r.join('\u0001'); if(keys[k]) dupR++; else keys[k]=1; });
-  if(dupR){ c.push({s:'warn',t:dupR.toLocaleString('vi-VN')+' dòng trùng lặp hoàn toàn (vẫn lưu, cần kiểm tra lại file).'}); warn=true; }
-  if(item.blank) c.push({s:'ok',t:'Bỏ qua '+item.blank+' dòng trống.'});
-  if(item.size>25*1024*1024){ c.push({s:'warn',t:'File lớn ('+(item.size/1048576).toFixed(1)+' MB) — tải lên có thể mất vài phút.'}); warn=true; }
+  if(dupR){ c.push({s:'warn',t:dupR.toLocaleString(LOCALE)+t(' dòng trùng lặp hoàn toàn (vẫn lưu, cần kiểm tra lại file).')}); warn=true; }
+  if(item.blank) c.push({s:'ok',t:t('Bỏ qua ')+item.blank+t(' dòng trống.')});
+  if(item.size>25*1024*1024){ c.push({s:'warn',t:t('File lớn (')+(item.size/1048576).toFixed(1)+t(' MB) — tải lên có thể mất vài phút.')}); warn=true; }
   item.checks=c; item.status = err?'err':warn?'warn':'ok';
 }
-var ST_TXT={ok:'File OK',warn:'OK – có cảnh báo',err:'File lỗi',wait:'Đang kiểm tra',up:'Đang tải lên',saved:'Đã lưu'};
+var ST_TXT={ok:'File OK',warn:t('OK – có cảnh báo'),err:t('File lỗi'),wait:t('Đang kiểm tra'),up:t('Đang tải lên'),saved:t('Đã lưu')};
 function fileCard(it){
   var st = it.done ? 'saved' : it.uploading ? 'up' : it.status;
   var cls = st==='saved'?'ok':st==='up'?'wait':st;
   var h='<div class="fcard"><div class="fcard-h">'+svg(ICON.phieu,'#C2410C',22)+'<span class="nm"><b>'+esc(it.name)+'</b><small>'+(it.size/1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' KB</small></span><span class="st '+cls+'">'+ST_TXT[st]+'</span>'+
-    '<button type="button" class="pin" data-rmfile="'+it.id+'" aria-label="Bỏ file '+esc(it.name)+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+    '<button type="button" class="pin" data-rmfile="'+it.id+t('" aria-label="Bỏ file ')+esc(it.name)+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
   h+='<div class="fcard-b"><ul class="checks">'+it.checks.map(function(c){return '<li class="'+c.s+'">'+esc(c.t)+'</li>';}).join('')+'</ul>';
   if(it.header.length){
-    h+='<details><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--orange-ink)">Xem trước 5 dòng đầu</summary><div class="tbl-wrap" style="margin-top:8px;border:1px solid var(--line);border-radius:8px"><table class="tbl preview"><thead><tr>'+
-       it.header.map(function(x,i){return '<th>'+esc(x||('Cột_'+(i+1)))+'</th>';}).join('')+'</tr></thead><tbody>'+
+    h+=t('<details><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--orange-ink)">Xem trước 5 dòng đầu</summary><div class="tbl-wrap" style="margin-top:8px;border:1px solid var(--line);border-radius:8px"><table class="tbl preview"><thead><tr>')+
+       it.header.map(function(x,i){return '<th>'+esc(x||(t('Cột_')+(i+1)))+'</th>';}).join('')+'</tr></thead><tbody>'+
        it.rows.slice(0,5).map(function(r){return '<tr>'+it.header.map(function(_,i){return '<td>'+esc(r[i]||'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></details>';
   }
   if(!it.done && it.wb){
-    var tOpts='<option value="">— Chọn loại file —</option>'+FILE_TYPES.map(function(t){return '<option value="'+t.id+'"'+(t.id===it.type?' selected':'')+'>'+esc(t.name)+'</option>';}).join('');
+    var tOpts=t('<option value="">— Chọn loại file —</option>')+FILE_TYPES.map(function(t){return '<option value="'+t.id+'"'+(t.id===it.type?' selected':'')+'>'+esc(t.name)+'</option>';}).join('');
     var sOpts=it.sheets.map(function(n){return '<option'+(n===it.sheet?' selected':'')+'>'+esc(n)+'</option>';}).join('');
-    h+='<div class="fcard-f"><label class="sr" for="ft'+it.id+'">Loại file</label><select id="ft'+it.id+'" data-ftype="'+it.id+'" '+(it.uploading?'disabled':'')+'>'+tOpts+'</select>'+
+    h+='<div class="fcard-f"><label class="sr" for="ft'+it.id+t('">Loại file</label><select id="ft')+it.id+'" data-ftype="'+it.id+'" '+(it.uploading?'disabled':'')+'>'+tOpts+'</select>'+
        (it.sheets.length>1?'<label class="sr" for="fs'+it.id+'">Sheet</label><select id="fs'+it.id+'" data-fsheet="'+it.id+'" '+(it.uploading?'disabled':'')+'>'+sOpts+'</select>':'')+
        (it.uploading?'<span class="prog"><i style="width:'+it.progress+'%"></i></span><small>'+it.progress+'%</small>':
-        '<button type="button" class="btn sm" data-upload="'+it.id+'" '+(it.status==='err'?'disabled':'')+'>Lưu vào hệ thống</button>')+'</div>';
+        '<button type="button" class="btn sm" data-upload="'+it.id+'" '+(it.status==='err'?'disabled':'')+t('>Lưu vào hệ thống</button>'))+'</div>';
   }
   return h+'</div></div>';
 }
@@ -957,33 +996,33 @@ function renderFileList(){ refreshImport(); }
 function fileById(id){ for(var i=0;i<files.length;i++) if(files[i].id==id) return files[i]; }
 
 function upload(it){
-  var t=ftype(it.type); if(!t||it.status==='err') return;
-  var header=it.header.map(function(h,i){return h||('Cột_'+(i+1));});
+  var ft=ftype(it.type); if(!ft||it.status==='err') return;
+  var header=it.header.map(function(h,i){return h||(t('Cột_')+(i+1));});
   var CH=2000, total=it.rows.length, sent=0, part=0;
   var batch = Date.now().toString(36);
   it.uploading=true; it.progress=0; refreshImport();
   function next(){
     if(sent>=total) return Promise.resolve();
     var rows=it.rows.slice(sent, sent+CH);
-    return api('importChunk',{type:t.id,typeName:t.name,file:it.name,sheet:it.sheet,header:header,rows:rows,part:part,mode:part===0?'replace':'append',batch:batch})
+    return api('importChunk',{type:ft.id,typeName:ft.name,file:it.name,sheet:it.sheet,header:header,rows:rows,part:part,mode:part===0?'replace':'append',batch:batch})
       .then(function(){ sent+=rows.length; part++; it.progress=Math.round(sent/total*100); refreshImport(); return next(); });
   }
   next().then(function(){
     var note = it.checks.filter(function(c){return c.s==='warn';}).map(function(c){return c.t;}).join(' | ');
-    return api('importDone',{type:t.id,typeName:t.name,file:it.name,rows:total,status:it.status==='warn'?'OK – có cảnh báo':'OK',note:note,batch:batch});
+    return api('importDone',{type:ft.id,typeName:ft.name,file:it.name,rows:total,status:it.status==='warn'?t('OK – có cảnh báo'):'OK',note:note,batch:batch});
   }).then(function(){
     it.uploading=false; it.done=true; it.wb=null;
-    it.checks.push({s:'ok',t:'Đã lưu '+total.toLocaleString('vi-VN')+' dòng vào hệ thống (bảng '+t.name+').'});
-    refreshImport(); toast('Đã lưu file '+it.name); reloadLogs();
+    it.checks.push({s:'ok',t:t('Đã lưu ')+total.toLocaleString(LOCALE)+t(' dòng vào hệ thống (bảng ')+ft.name+').'});
+    refreshImport(); toast(t('Đã lưu file ')+it.name); reloadLogs();
   }).catch(function(e){
-    it.uploading=false; it.checks.push({s:'err',t:'Lưu thất bại ở phần '+(part+1)+': '+e.message+'. Bấm Lưu lại để thử lại.'}); refreshImport(); handleErr(e,true);
+    it.uploading=false; it.checks.push({s:'err',t:t('Lưu thất bại ở phần ')+(part+1)+': '+e.message+t('. Bấm Lưu lại để thử lại.')}); refreshImport(); handleErr(e,true);
   });
 }
 function logTable(log){
-  if(!log||!log.length) return '<p style="padding:16px;margin:0;color:var(--muted);font-size:13px">Chưa có lần import nào.</p>';
-  return '<table class="tbl"><thead><tr><th>Thời gian</th><th>Người import</th><th>Loại file</th><th>Tên file</th><th>Số dòng</th><th>Kết quả</th></tr></thead><tbody>'+
-    log.slice(0,50).map(function(r){ var t=ftype(r.type); var ok=String(r.status).indexOf('OK')===0;
-      return '<tr><td style="white-space:nowrap">'+fmtTime(r.time)+'</td><td>'+esc(r.user)+'</td><td>'+esc(t?t.name:(r.typeName||r.type))+'</td><td style="word-break:break-all">'+esc(r.file)+'</td><td>'+Number(r.rows||0).toLocaleString('vi-VN')+'</td><td><span class="st '+(ok?(String(r.status).length>2?'warn':'ok'):'err')+'" title="'+esc(r.note||'')+'">'+esc(r.status)+'</span></td></tr>'; }).join('')+'</tbody></table>';
+  if(!log||!log.length) return t('<p style="padding:16px;margin:0;color:var(--muted);font-size:13px">Chưa có lần import nào.</p>');
+  return t('<table class="tbl"><thead><tr><th>Thời gian</th><th>Người import</th><th>Loại file</th><th>Tên file</th><th>Số dòng</th><th>Kết quả</th></tr></thead><tbody>')+
+    log.slice(0,50).map(function(r){ var ft=ftype(r.type); var ok=String(r.status).indexOf('OK')===0;
+      return '<tr><td style="white-space:nowrap">'+fmtTime(r.time)+'</td><td>'+esc(r.user)+'</td><td>'+esc(ft?ft.name:(r.typeName||r.type))+'</td><td style="word-break:break-all">'+esc(r.file)+'</td><td>'+Number(r.rows||0).toLocaleString(LOCALE)+'</td><td><span class="st '+(ok?(String(r.status).length>2?'warn':'ok'):'err')+'" title="'+esc(r.note||'')+'">'+esc(r.status)+'</span></td></tr>'; }).join('')+'</tbody></table>';
 }
 function loadLog(root){ var el=root.querySelector('.imp-log'); if(!el) return; api('importLog').then(function(r){ el.innerHTML=logTable(r.log); }).catch(function(e){ el.innerHTML='<p style="padding:16px;margin:0;color:var(--err);font-size:13px">'+esc(e.message)+'</p>'; handleErr(e,true); }); }
 function reloadLogs(){ document.querySelectorAll('.imp-log').forEach(function(el){ loadLog(el.parentNode); }); }
@@ -993,54 +1032,54 @@ function reloadLogs(){ document.querySelectorAll('.imp-log').forEach(function(el
    ===================================================================== */
 var editing=null;
 function usersHtml(){
-  return '<section style="display:flex;flex-direction:column;gap:18px;width:100%"><div class="sec-h"><h2>Người dùng &amp; quyền</h2><button type="button" class="btn sm" data-act="newUser">+ Thêm người dùng</button></div>'+
-    '<div class="u-form"></div><div class="panel"><div class="tbl-wrap u-list"><p style="padding:16px;margin:0;color:var(--muted);font-size:13px">Đang tải…</p></div></div></section>';
+  return t('<section style="display:flex;flex-direction:column;gap:18px;width:100%"><div class="sec-h"><h2>Người dùng &amp; quyền</h2><button type="button" class="btn sm" data-act="newUser">+ Thêm người dùng</button></div>')+
+    t('<div class="u-form"></div><div class="panel"><div class="tbl-wrap u-list"><p style="padding:16px;margin:0;color:var(--muted);font-size:13px">Đang tải…</p></div></div></section>');
 }
 var usersCache=[];
 function loadUsers(root){
   api('listUsers').then(function(r){ usersCache=r.users; paintUsers(); }).catch(function(e){ var el=root.querySelector('.u-list'); if(el) el.innerHTML='<p style="padding:16px;margin:0;color:var(--err);font-size:13px">'+esc(e.message)+'</p>'; handleErr(e,true); });
 }
 function appsLabel(u){
-  if(u.role==='admin') return '<span class="tag admin">Tất cả (admin)</span>';
-  if(u.apps==='*') return '<span class="tag">Tất cả ứng dụng</span>';
+  if(u.role==='admin') return t('<span class="tag admin">Tất cả (admin)</span>');
+  if(u.apps==='*') return t('<span class="tag">Tất cả ứng dụng</span>');
   var l=(Array.isArray(u.apps)?u.apps:String(u.apps||'').split(',')).filter(Boolean);
-  if(!l.length) return '<span class="tag">Chưa cấp quyền</span>';
+  if(!l.length) return t('<span class="tag">Chưa cấp quyền</span>');
   return l.map(function(id){var a=byId(id);return '<span class="tag">'+esc(a?a.name:id)+'</span>';}).join('');
 }
 function paintUsers(){
   document.querySelectorAll('.u-list').forEach(function(el){
-    el.innerHTML='<table class="tbl"><thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Ứng dụng được dùng</th><th>Import</th><th>Trạng thái</th><th></th></tr></thead><tbody>'+
-      usersCache.map(function(u){ return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.name)+'</td><td>'+(u.role==='admin'?'<span class="tag admin">Admin</span>':'Người dùng')+'</td><td style="min-width:220px">'+appsLabel(u)+'</td><td>'+(u.role==='admin'||u.canImport?'✓':'—')+'</td><td>'+(u.active===false?'<span class="st err">Khóa</span>':'<span class="st ok">Hoạt động</span>')+'</td>'+
-        '<td style="white-space:nowrap"><button type="button" class="btn ghost sm" data-edit="'+esc(u.username)+'">Sửa</button></td></tr>'; }).join('')+'</tbody></table>';
+    el.innerHTML=t('<table class="tbl"><thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Ứng dụng được dùng</th><th>Import</th><th>Trạng thái</th><th></th></tr></thead><tbody>')+
+      usersCache.map(function(u){ return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.name)+'</td><td>'+(u.role==='admin'?'<span class="tag admin">Admin</span>':t('Người dùng'))+'</td><td style="min-width:220px">'+appsLabel(u)+'</td><td>'+(u.role==='admin'||u.canImport?'✓':'—')+'</td><td>'+(u.active===false?t('<span class="st err">Khóa</span>'):t('<span class="st ok">Hoạt động</span>'))+'</td>'+
+        '<td style="white-space:nowrap"><button type="button" class="btn ghost sm" data-edit="'+esc(u.username)+t('">Sửa</button></td></tr>'); }).join('')+'</tbody></table>';
   });
 }
 function userForm(u){
   var isNew=!u; u=u||{username:'',name:'',role:'user',apps:[],canImport:false,active:true};
   var list = u.apps==='*' ? APPS.map(function(a){return a.id;}) : (Array.isArray(u.apps)?u.apps:String(u.apps||'').split(','));
-  return '<form class="panel u-edit" data-new="'+(isNew?1:0)+'"><div class="panel-h"><b>'+(isNew?'Thêm người dùng':'Sửa: '+esc(u.username))+'</b><button type="button" class="btn ghost sm" data-act="cancelUser">Đóng</button></div><div class="panel-b" style="display:flex;flex-direction:column;gap:16px">'+
-    '<div class="ugrid"><label class="field">Tên đăng nhập<input name="username" value="'+esc(u.username)+'" '+(isNew?'':'readonly')+' required pattern="[a-z0-9._\\-]{3,30}" autocapitalize="none" spellcheck="false"></label>'+
-    '<label class="field">Họ tên<input name="name" value="'+esc(u.name)+'" required></label>'+
-    '<label class="field">'+(isNew?'Mật khẩu':'Mật khẩu mới (để trống = giữ nguyên)')+'<input name="password" type="text" autocomplete="off" '+(isNew?'required minlength="6"':'minlength="6"')+'></label>'+
-    '<label class="field">Vai trò<select name="role"><option value="user"'+(u.role!=='admin'?' selected':'')+'>Người dùng</option><option value="admin"'+(u.role==='admin'?' selected':'')+'>Admin (toàn quyền)</option></select></label></div>'+
-    '<div style="display:flex;gap:20px;flex-wrap:wrap"><label class="remember"><input type="checkbox" name="canImport"'+(u.canImport?' checked':'')+'> Được import dữ liệu</label><label class="remember"><input type="checkbox" name="active"'+(u.active!==false?' checked':'')+'> Đang hoạt động</label></div>'+
-    '<div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:13px">Ứng dụng được dùng</b><span><button type="button" class="btn ghost sm" data-act="allApps">Chọn tất cả</button> <button type="button" class="btn ghost sm" data-act="noApps">Bỏ chọn</button></span></div>'+
+  return '<form class="panel u-edit" data-new="'+(isNew?1:0)+'"><div class="panel-h"><b>'+(isNew?t('Thêm người dùng'):t('Sửa: ')+esc(u.username))+t('</b><button type="button" class="btn ghost sm" data-act="cancelUser">Đóng</button></div><div class="panel-b" style="display:flex;flex-direction:column;gap:16px">')+
+    t('<div class="ugrid"><label class="field">Tên đăng nhập<input name="username" value="')+esc(u.username)+'" '+(isNew?'':'readonly')+' required pattern="[a-z0-9._\\-]{3,30}" autocapitalize="none" spellcheck="false"></label>'+
+    t('<label class="field">Họ tên<input name="name" value="')+esc(u.name)+'" required></label>'+
+    '<label class="field">'+(isNew?t('Mật khẩu'):t('Mật khẩu mới (để trống = giữ nguyên)'))+'<input name="password" type="text" autocomplete="off" '+(isNew?'required minlength="6"':'minlength="6"')+'></label>'+
+    t('<label class="field">Vai trò<select name="role"><option value="user"')+(u.role!=='admin'?' selected':'')+t('>Người dùng</option><option value="admin"')+(u.role==='admin'?' selected':'')+t('>Admin (toàn quyền)</option></select></label></div>')+
+    '<div style="display:flex;gap:20px;flex-wrap:wrap"><label class="remember"><input type="checkbox" name="canImport"'+(u.canImport?' checked':'')+t('> Được import dữ liệu</label><label class="remember"><input type="checkbox" name="active"')+(u.active!==false?' checked':'')+t('> Đang hoạt động</label></div>')+
+    t('<div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:13px">Ứng dụng được dùng</b><span><button type="button" class="btn ghost sm" data-act="allApps">Chọn tất cả</button> <button type="button" class="btn ghost sm" data-act="noApps">Bỏ chọn</button></span></div>')+
     '<div class="apps-pick">'+APPS.map(function(a){return '<label><input type="checkbox" name="app" value="'+a.id+'"'+(list.indexOf(a.id)>-1?' checked':'')+'>'+esc(a.name)+'</label>';}).join('')+'</div></div>'+
-    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Lưu</button>'+(isNew||u.username===session.user.username?'':'<button type="button" class="btn ghost" data-deluser="'+esc(u.username)+'" style="color:var(--err)">Xóa tài khoản</button>')+'</div></div></form>';
+    t('<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Lưu</button>')+(isNew||u.username===session.user.username?'':'<button type="button" class="btn ghost" data-deluser="'+esc(u.username)+t('" style="color:var(--err)">Xóa tài khoản</button>'))+'</div></div></form>';
 }
 function openForm(u){ document.querySelectorAll('.u-form').forEach(function(el){ el.innerHTML=userForm(u); el.scrollIntoView({behavior:'smooth',block:'start'}); }); }
 document.addEventListener('submit', function(e){
   var f=e.target; if(!f.classList.contains('u-edit')) return; e.preventDefault();
   var apps=[].slice.call(f.querySelectorAll('input[name=app]:checked')).map(function(i){return i.value;});
   var user={username:f.username.value.trim().toLowerCase(),name:f.name.value.trim(),password:f.password.value,role:f.role.value,canImport:f.canImport.checked,active:f.active.checked,apps:apps.length===APPS.length?'*':apps};
-  api('saveUser',{user:user}).then(function(){ toast('Đã lưu tài khoản '+user.username); document.querySelectorAll('.u-form').forEach(function(el){el.innerHTML='';}); loadUsers(document); }).catch(handleErr);
+  api('saveUser',{user:user}).then(function(){ toast(t('Đã lưu tài khoản ')+user.username); document.querySelectorAll('.u-form').forEach(function(el){el.innerHTML='';}); loadUsers(document); }).catch(handleErr);
 });
 
 /* =====================================================================
    SỰ KIỆN CHUNG
    ===================================================================== */
 function handleErr(e, quiet){
-  if(e && e.auth){ clearSession(); showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); return; }
-  if(!quiet) toast(e && e.message ? e.message : 'Có lỗi xảy ra');
+  if(e && e.auth){ clearSession(); showLogin(t('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.')); return; }
+  if(!quiet) toast(e && e.message ? e.message : t('Có lỗi xảy ra'));
 }
 document.addEventListener('click', function(e){
   var el;
@@ -1055,8 +1094,9 @@ document.addEventListener('click', function(e){
   if((el=e.target.closest('a[data-app]'))){ trackOpen(el.getAttribute('data-app'));
     if(sound.on && !e.ctrlKey && !e.metaKey && !e.shiftKey && el.target!=='_blank'){ e.preventDefault(); var go=el.href; setTimeout(function(){ location.href=go; }, 260); }
     return; }
-  if((el=e.target.closest('[data-locked]'))){ e.preventDefault(); var la=byId(el.getAttribute('data-locked')); toast('Bạn không có quyền dùng “'+(la?la.name:'')+'”. Liên hệ admin Phòng QLTS để được cấp quyền.'); return; }
-  if((el=e.target.closest('[data-soon]'))){ e.preventDefault(); toast('Ứng dụng này chưa gắn link — liên hệ Phòng QLTS.'); return; }
+  if((el=e.target.closest('[data-locked]'))){ e.preventDefault(); var la=byId(el.getAttribute('data-locked')); toast(t('Bạn không có quyền dùng “')+(la?la.name:'')+t('”. Liên hệ admin Phòng QLTS để được cấp quyền.')); return; }
+  if((el=e.target.closest('[data-soon]'))){ e.preventDefault(); toast(t('Ứng dụng này chưa gắn link — liên hệ Phòng QLTS.')); return; }
+  if((el=e.target.closest('[data-lang]'))){ if(el.getAttribute('data-lang')!==LANG) setLang(el.getAttribute('data-lang')); return; }
   if((el=e.target.closest('[data-act]'))){
     var act=el.getAttribute('data-act');
     if(act==='logout') return logout();
@@ -1070,10 +1110,10 @@ document.addEventListener('click', function(e){
   }
   if((el=e.target.closest('[data-edit]'))){ var un=el.getAttribute('data-edit'); openForm(usersCache.filter(function(u){return u.username===un;})[0]); return; }
   if((el=e.target.closest('[data-deluser]'))){ var d=el.getAttribute('data-deluser');
-    if(el.getAttribute('data-sure')!=='1'){ el.setAttribute('data-sure','1'); el.textContent='Bấm lần nữa để xóa vĩnh viễn'; setTimeout(function(){ if(el.isConnected){ el.removeAttribute('data-sure'); el.textContent='Xóa tài khoản'; } },4000); return; }
-    api('deleteUser',{username:d}).then(function(){ toast('Đã xóa '+d); document.querySelectorAll('.u-form').forEach(function(x){x.innerHTML='';}); loadUsers(document); }).catch(handleErr); return; }
+    if(el.getAttribute('data-sure')!=='1'){ el.setAttribute('data-sure','1'); el.textContent=t('Bấm lần nữa để xóa vĩnh viễn'); setTimeout(function(){ if(el.isConnected){ el.removeAttribute('data-sure'); el.textContent=t('Xóa tài khoản'); } },4000); return; }
+    api('deleteUser',{username:d}).then(function(){ toast(t('Đã xóa ')+d); document.querySelectorAll('.u-form').forEach(function(x){x.innerHTML='';}); loadUsers(document); }).catch(handleErr); return; }
   if((el=e.target.closest('[data-pin]'))){ var id=el.getAttribute('data-pin'), i=pins.indexOf(id);
-    if(i>-1){pins.splice(i,1);toast('Đã bỏ ghim');} else {pins.push(id);toast('Đã ghim lên Truy cập nhanh');} savePins(); render(); return; }
+    if(i>-1){pins.splice(i,1);toast(t('Đã bỏ ghim'));} else {pins.push(id);toast(t('Đã ghim lên Truy cập nhanh'));} savePins(); render(); return; }
   if((el=e.target.closest('[data-rmfile]'))){ var rid=el.getAttribute('data-rmfile'); files=files.filter(function(f){return f.id!=rid||f.uploading;}); refreshImport(); return; }
   if((el=e.target.closest('[data-upload]'))){ upload(fileById(el.getAttribute('data-upload'))); return; }
   if((el=e.target.closest('[data-g]'))){ state.view='apps'; state.group=el.getAttribute('data-g'); render(); return; }
@@ -1112,7 +1152,7 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){
       session.user=r.user; saveSession(session, !!store('qlts_session')); loadUsage();
       if(changed) showApp();
     })
-    .catch(function(e){ if(e.auth){ clearSession(); showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); } });
+    .catch(function(e){ if(e.auth){ clearSession(); showLogin(t('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.')); } });
 })();
 </script>
 </body>
