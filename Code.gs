@@ -20,7 +20,7 @@ var ADMIN_PASSWORD_INIT = 'DoiMatKhau@2026';   // ĐỔI trước khi chạy set
 var SESSION_DAYS = 180;
 
 var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage';
-var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin'];
+var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin','links'];
 
 /* ---------------- Cài đặt lần đầu ---------------- */
 function setup() {
@@ -29,6 +29,7 @@ function setup() {
   ensureSheet_(SH_SESS, ['token','username','created','expires']);
   ensureSheet_(SH_LOG, ['time','user','type','typeName','file','rows','status','note','batch']);
   ensureSheet_(SH_USAGE, ['username','app','count','last']);
+  var us = ss_().getSheetByName(SH_USERS); if (us.getRange(1, 11).getValue() !== 'links') us.getRange(1, 11).setValue('links').setFontWeight('bold');
   if (!findUser_(ADMIN_USERNAME)) {
     var salt = Utilities.getUuid();
     sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, ADMIN_PASSWORD_INIT), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
@@ -55,6 +56,7 @@ function doPost(e) {
     if (a === 'trackOpen') { lock.waitLock(10000); return json_(trackOpen_(me, b.app)); }
     if (a === 'logout') { deleteSession_(b.token); return json_({ ok: true }); }
     if (a === 'changePassword') return json_(changePassword_(me, b));
+    if (a === 'toolCred') return json_(toolCred_(me, b.app));
     if (a === 'checkApp') return json_({ ok: true, allowed: canUse_(me, b.app), user: pub_(me) }); // để các tool kiểm tra quyền
 
     if (a === 'importChunk' || a === 'importDone' || a === 'importLog' || a === 'getData') {
@@ -70,6 +72,8 @@ function doPost(e) {
     lock.waitLock(30000);
     if (a === 'listUsers') return json_({ ok: true, users: allUsers_().map(pub_) });
     if (a === 'saveUser') return json_(saveUser_(b.user));
+    if (a === 'getToolAccounts') return json_({ ok: true, accounts: toolAccounts_() });
+    if (a === 'saveToolAccounts') return json_(saveToolAccounts_(b.accounts));
     if (a === 'deleteUser') return json_(deleteUser_(me, b.username));
     return json_({ ok: false, error: 'Không rõ thao tác: ' + a });
   } catch (err) {
@@ -152,6 +156,38 @@ function trackOpen_(me, app) {
   return { ok: true };
 }
 
+/* ---------------- Tài khoản liên kết tool (đăng nhập 1 lần) ----------------
+ * Lưu trong Script Properties (không nằm trên Sheet): { app: [ {id, label, user, pass, admin} ] }
+ * Người dùng trang chủ mở tool → trang tool gọi toolCred → nhận tài khoản liên kết để tự đăng nhập.
+ */
+function toolAccounts_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('TOOL_ACCOUNTS') || '{}') || {}; } catch (e) { return {}; } }
+function saveToolAccounts_(acc) {
+  var clean = {};
+  Object.keys(acc || {}).forEach(function (app) {
+    var k = String(app).replace(/[^a-z0-9_-]/gi, '').slice(0, 40); if (!k) return;
+    var list = (acc[app] || []).filter(function (x) { return x && x.user; }).slice(0, 10).map(function (x, i) {
+      return { id: String(x.id || ('a' + i)).slice(0, 20), label: String(x.label || x.user).slice(0, 60), user: String(x.user).slice(0, 100), pass: String(x.pass || '').slice(0, 200), admin: !!x.admin };
+    });
+    if (list.length) clean[k] = list;
+  });
+  PropertiesService.getScriptProperties().setProperty('TOOL_ACCOUNTS', JSON.stringify(clean));
+  return { ok: true };
+}
+function toolCred_(me, app) {
+  app = String(app || '');
+  if (!canUse_(me, app)) return { ok: false, error: 'NO_ACCESS' };
+  var list = toolAccounts_()[app] || [];
+  if (!list.length) return { ok: false, error: 'NO_ACCOUNT' };
+  var pick = links_(me)[app], acc = null;
+  if (pick === 'none') return { ok: false, error: 'NO_ACCOUNT' };
+  list.forEach(function (x) { if (!acc && x.id === pick) acc = x; });
+  if (!acc && me.role === 'admin') list.forEach(function (x) { if (!acc && x.admin) acc = x; });
+  if (!acc) list.forEach(function (x) { if (!acc && !x.admin) acc = x; });
+  if (!acc) acc = list[0];
+  if (acc.admin && me.role !== 'admin' && pick !== acc.id) return { ok: false, error: 'NO_ACCOUNT' };
+  return { ok: true, user: acc.user, pass: acc.pass, label: acc.label, name: me.name || me.username };
+}
+
 /* ---------------- Người dùng ---------------- */
 function allUsers_() {
   var data = sheet_(SH_USERS).getDataRange().getValues(), out = [];
@@ -171,8 +207,9 @@ function findUser_(username) {
   for (var i = 0; i < all.length; i++) if (all[i].username === username) return all[i];
   return null;
 }
+function links_(u) { try { return JSON.parse(u.links || '{}') || {}; } catch (e) { return {}; } }
 function pub_(u) {
-  return { username: u.username, name: u.name, role: u.role, apps: u.apps === '*' ? '*' : String(u.apps || '').split(',').filter(String),
+  return { links: links_(u), username: u.username, name: u.name, role: u.role, apps: u.apps === '*' ? '*' : String(u.apps || '').split(',').filter(String),
            canImport: !!u.canImport, active: !!u.active, lastLogin: u.lastLogin || '' };
 }
 function canUse_(u, app) {
@@ -188,9 +225,10 @@ function saveUser_(x) {
   if (!u) {
     if (String(x.password || '').length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
     var salt = Utilities.getUuid();
-    sh.appendRow([name, salt, hash_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '']);
+    sh.appendRow([name, salt, hash_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {})]);
   } else {
     sh.getRange(u._row, 4, 1, 5).setValues([[x.name || name, role, apps, !!x.canImport, x.active !== false]]);
+    sh.getRange(u._row, 11).setValue(JSON.stringify(x.links || {}));
     if (x.password) {
       if (String(x.password).length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
       var s2 = Utilities.getUuid();
