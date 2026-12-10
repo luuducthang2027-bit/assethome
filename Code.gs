@@ -19,7 +19,9 @@ var ADMIN_USERNAME = 'admin';
 var ADMIN_PASSWORD_INIT = 'DoiMatKhau@2026';   // ĐỔI trước khi chạy setup(), đăng nhập xong đổi lại trong trang
 var SESSION_DAYS = 180;
 
-var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage';
+var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage', SH_ACC = 'AccessLog';
+var ACC_COLS = ['time','user','name','action','app','detail','device'];
+var ACC_MAX_ROWS = 30000; // nhật ký quá số dòng này thì xóa bớt 5.000 dòng cũ nhất
 var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin','links'];
 
 /* ---------------- Cài đặt lần đầu ---------------- */
@@ -29,6 +31,7 @@ function setup() {
   ensureSheet_(SH_SESS, ['token','username','created','expires']);
   ensureSheet_(SH_LOG, ['time','user','type','typeName','file','rows','status','note','batch']);
   ensureSheet_(SH_USAGE, ['username','app','count','last']);
+  ensureSheet_(SH_ACC, ACC_COLS);
   var us = ss_().getSheetByName(SH_USERS); if (us.getRange(1, 11).getValue() !== 'links') us.getRange(1, 11).setValue('links').setFontWeight('bold');
   if (!findUser_(ADMIN_USERNAME)) {
     var salt = Utilities.getUuid();
@@ -51,12 +54,13 @@ function doPost(e) {
 
     var me = auth_(b.token);
     if (!me) return json_({ ok: false, auth: true, error: 'Phiên đăng nhập đã hết hạn' });
+    DEV = String(b.dev || '').slice(0, 80);
 
     if (a === 'me') return json_({ ok: true, user: withUsage_(me) });
     if (a === 'trackOpen') { lock.waitLock(10000); return json_(trackOpen_(me, b.app)); }
-    if (a === 'logout') { deleteSession_(b.token); return json_({ ok: true }); }
-    if (a === 'changePassword') return json_(changePassword_(me, b));
-    if (a === 'toolCred') return json_(toolCred_(me, b.app));
+    if (a === 'logout') { deleteSession_(b.token); logAcc_(me, 'logout'); return json_({ ok: true }); }
+    if (a === 'changePassword') { var cp = changePassword_(me, b); logAcc_(me, cp.ok ? 'password' : 'password_fail'); return json_(cp); }
+    if (a === 'toolCred') { var tc = toolCred_(me, b.app); logAcc_(me, 'sso', b.app, tc.ok ? (tc.label || '') : (tc.error || '')); return json_(tc); }
     if (a === 'checkApp') return json_({ ok: true, allowed: canUse_(me, b.app), user: pub_(me) }); // để các tool kiểm tra quyền
 
     if (a === 'importChunk' || a === 'importDone' || a === 'importLog' || a === 'getData') {
@@ -71,10 +75,12 @@ function doPost(e) {
     if (me.role !== 'admin') return json_({ ok: false, error: 'Chỉ admin được thao tác' });
     lock.waitLock(30000);
     if (a === 'listUsers') return json_({ ok: true, users: allUsers_().map(pub_) });
-    if (a === 'saveUser') return json_(saveUser_(b.user));
+    if (a === 'saveUser') { var su = saveUser_(b.user); if (su.ok) logAcc_(me, 'saveUser', '', String(b.user && b.user.username || '')); return json_(su); }
     if (a === 'getToolAccounts') return json_({ ok: true, accounts: toolAccounts_() });
-    if (a === 'saveToolAccounts') return json_(saveToolAccounts_(b.accounts));
-    if (a === 'deleteUser') return json_(deleteUser_(me, b.username));
+    if (a === 'saveToolAccounts') { var sa = saveToolAccounts_(b.accounts); if (sa.ok) logAcc_(me, 'saveToolAcc'); return json_(sa); }
+    if (a === 'deleteUser') { var du = deleteUser_(me, b.username); if (du.ok) logAcc_(me, 'deleteUser', '', String(b.username || '')); return json_(du); }
+    if (a === 'accessLog') return json_(accessLog_(b));
+    if (a === 'freshness') return json_({ ok: true, fresh: freshness_() });
     return json_({ ok: false, error: 'Không rõ thao tác: ' + a });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -86,16 +92,19 @@ function doPost(e) {
 /* ---------------- Đăng nhập / phiên ---------------- */
 function login_(b) {
   var u = findUser_(String(b.username || '').toLowerCase().trim());
+  DEV = String(b.dev || '').slice(0, 80);
   if (!u || hash_(u.salt, String(b.password || '')) !== u.hash) {
+    logAcc_({ username: String(b.username || '').toLowerCase().trim().slice(0, 40), name: '' }, 'login_fail');
     Utilities.sleep(600);
     return { ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu' };
   }
-  if (!u.active) return { ok: false, error: 'Tài khoản đã bị khóa — liên hệ Phòng QLTS' };
+  if (!u.active) { logAcc_(u, 'login_fail', '', 'locked'); return { ok: false, error: 'Tài khoản đã bị khóa — liên hệ Phòng QLTS' }; }
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   var now = new Date(), exp = new Date(now.getTime() + SESSION_DAYS * 864e5);
   sheet_(SH_SESS).appendRow([token, u.username, now, exp]);
   sheet_(SH_USERS).getRange(u._row, USER_COLS.indexOf('lastLogin') + 1).setValue(now);
   cleanSessions_();
+  logAcc_(u, 'login');
   return { ok: true, token: token, user: withUsage_(u) };
 }
 function auth_(token) {
@@ -145,6 +154,7 @@ function withUsage_(u) { var p = pub_(u); p.usage = usage_(u.username); return p
 function trackOpen_(me, app) {
   app = String(app || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
   if (!app) return { ok: false, error: 'Thiếu mã ứng dụng' };
+  logAcc_(me, 'open', app);
   var sh = sheet_(SH_USAGE), data = sh.getDataRange().getValues(), now = new Date();
   for (var i = 1; i < data.length; i++) {
     if (data[i][0] === me.username && data[i][1] === app) {
@@ -286,6 +296,7 @@ function importDone_(me, b) {
   tmp.getRange(1, width_(tmp) + 2).setValue('Cập nhật: ' + Utilities.formatDate(new Date(), 'America/Port-au-Prince', 'dd/MM/yyyy HH:mm') + ' · ' + me.username + ' · ' + b.file);
   sheet_(SH_LOG).insertRowAfter(1);
   sheet_(SH_LOG).getRange(2, 1, 1, 9).setValues([[new Date(), me.username, b.type, b.typeName || '', b.file, Number(b.rows) || 0, b.status || 'OK', b.note || '', b.batch || '']]);
+  logAcc_(me, 'import', '', (b.type || '') + ' · ' + (b.file || '') + ' · ' + (Number(b.rows) || 0));
   return { ok: true };
 }
 function width_(sh) { return Math.max(1, sh.getRange(1, 1, 1, sh.getMaxColumns()).getValues()[0].filter(String).length); }
@@ -318,3 +329,47 @@ function hash_(salt, pw) {
 }
 function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+
+/* ---------------- Nhật ký truy cập (mọi người dùng) ---------------- */
+var DEV = '';
+function logAcc_(u, action, app, detail) {
+  try {
+    var sh = ss_().getSheetByName(SH_ACC) || ensureSheet_(SH_ACC, ACC_COLS);
+    sh.appendRow([new Date(), u && u.username || '', u && u.name || '', action, String(app || '').slice(0, 40), String(detail || '').slice(0, 200), DEV]);
+    var n = sh.getLastRow();
+    if (n > ACC_MAX_ROWS) sh.deleteRows(2, 5000);
+  } catch (e) {}
+}
+/** Admin xem nhật ký: lọc theo user, thao tác, ngày (yyyy-mm-dd), từ khóa. Trả tối đa 1000 dòng mới nhất. */
+function accessLog_(b) {
+  var sh = ss_().getSheetByName(SH_ACC);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, rows: [], total: 0 };
+  var data = sh.getRange(2, 1, sh.getLastRow() - 1, ACC_COLS.length).getValues();
+  var user = String(b.user || ''), act = String(b.act || ''), q = String(b.q || '').toLowerCase();
+  var from = b.from ? new Date(b.from + 'T00:00:00') : null, to = b.to ? new Date(b.to + 'T23:59:59') : null;
+  var out = [], total = 0, today = new Date(), todayKey = today.toDateString(), stat = { logins: 0, users: {}, fails: 0 };
+  for (var i = data.length - 1; i >= 0; i--) {
+    var r = data[i], t = r[0] instanceof Date ? r[0] : new Date(r[0]);
+    if (t.toDateString() === todayKey) { if (r[3] === 'login') { stat.logins++; stat.users[r[1]] = 1; } if (r[3] === 'login_fail') stat.fails++; }
+    if (user && r[1] !== user) continue;
+    if (act && r[3] !== act) continue;
+    if (from && t < from) continue;
+    if (to && t > to) continue;
+    if (q && (r.join(' ').toLowerCase().indexOf(q) < 0)) continue;
+    total++;
+    if (out.length < 1000) out.push({ time: t.getTime(), user: r[1], name: r[2], act: r[3], app: r[4], detail: r[5], dev: r[6] });
+  }
+  return { ok: true, rows: out, total: total, today: { logins: stat.logins, users: Object.keys(stat.users).length, fails: stat.fails } };
+}
+/** Lần import gần nhất của từng loại file (để admin thấy dữ liệu tool nào đã cũ). */
+function freshness_() {
+  var sh = sheet_(SH_LOG), n = sh.getLastRow() - 1, out = {};
+  if (n < 1) return out;
+  sh.getRange(2, 1, n, 7).getValues().forEach(function (r) {
+    var t = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
+    if (!r[2] || isNaN(t)) return;
+    if (!out[r[2]] || out[r[2]].time < t) out[r[2]] = { time: t, user: r[1], file: r[4] };
+  });
+  return out;
+}
