@@ -60,8 +60,10 @@
     thuchi:  { type: FORM, ready: function () { return visible($('#aUser')) && $('#aPass') && !$('#aPass2') && $('#fAuth'); },
                go: function (c) { setVal($('#aUser'), c.user); setVal($('#aPass'), c.pass); submitForm($('#fAuth')); } },
     // Phiếu xuất nhập
-    phieu:   { type: FORM, ready: function () { return visible($('#lu')) && $('#lp') && !$('#lp2') && $('#lf'); },
-               go: function (c) { setVal($('#lu'), c.user); setVal($('#lp'), c.pass); submitForm($('#lf')); } },
+    // (mở cho khách xem không cần đăng nhập → SSO mở form đăng nhập rồi điền)
+    phieu:   { type: FORM, already: function () { return !!sget('pxn_token'); },
+               ready: function () { return typeof window.renderLogin === 'function' && document.getElementById('root') && document.readyState === 'complete'; },
+               go: function (c) { if (!$('#lu')) window.renderLogin(); setTimeout(function () { setVal($('#lu'), c.user); setVal($('#lp'), c.pass); submitForm($('#lf')); }, 50); } },
     // Pending giao hàng
     pending: { type: FORM, ready: function () { var f = $('#lf'); return f && visible(f) && f.querySelector('[name=u]') && f; },
                go: function (c) { var f = $('#lf'); setVal(f.querySelector('[name=u]'), c.user); setVal(f.querySelector('[name=p]'), c.pass); submitForm(f); } },
