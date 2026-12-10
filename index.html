@@ -65,6 +65,11 @@ svg{display:block}
 .side::after{content:"";position:absolute;top:0;right:0;width:3px;height:100%;background:linear-gradient(180deg,#FF3B30,#FF9500,#FFCC00,#34C759,#0A84FF,#5E5CE6,#BF5AF2,#FF3B30);background-size:100% 200%;animation:rbY 5s linear infinite;pointer-events:none;opacity:.85}
 @keyframes rbX{to{background-position:-200% 0}}
 @keyframes rbY{to{background-position:0 -200%}}
+#fwCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+.fw-btn{position:fixed;right:18px;bottom:18px;z-index:61;width:52px;height:52px;border-radius:50%;border:0;background:linear-gradient(135deg,#F26F21,#E11D48);color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(242,111,33,.45);cursor:pointer;transition:transform .15s}
+.fw-btn:hover{transform:scale(1.08) rotate(-8deg)}.fw-btn:active{transform:scale(.94)}
+.fw-btn[hidden]{display:none}
+@media (max-width:899px){.fw-btn{bottom:84px;right:14px;width:46px;height:46px;font-size:21px}}
 #edgeFx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40;overflow:visible}
 #edgeFx text{font:700 10.5px 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:2px;paint-order:stroke;stroke:rgba(28,25,23,.35);stroke-width:2px}
 body.fx-off #edgeFx,body.fx-off .side::after{display:none}
@@ -340,6 +345,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <svg id="edgeFx" aria-hidden="true" focusable="false"></svg>
+<canvas id="fwCanvas" aria-hidden="true"></canvas>
+<button type="button" class="fw-btn" id="fwBtn" hidden data-act="fireworks" title="Bắn pháo hoa" aria-label="Bắn pháo hoa">🎆</button>
 
 <script>
 /* =====================================================================
@@ -507,11 +514,56 @@ function canUse(a){ if(!session) return false; var u=session.user; if(u.role==='
 function myApps(){ return APPS.filter(canUse); }
 
 function showLogin(msg){
-  $('loginView').hidden=false; $('deskView').hidden=true; $('mobView').hidden=true;
+  $('loginView').hidden=false; if($('fwBtn')) $('fwBtn').hidden=true; $('deskView').hidden=true; $('mobView').hidden=true;
   $('demoNote').hidden = !!API_URL;
   if(msg){ $('lgErr').textContent=msg; $('lgErr').hidden=false; } else $('lgErr').hidden=true;
   setTimeout(function(){ $('lgUser').focus(); },50);
 }
+
+/* ---------- Pháo hoa ---------- */
+EN['Bắn pháo hoa']='Fireworks'; HT['Bắn pháo hoa']='Fe atifis';
+var FW={parts:[],rockets:[],raf:0,cv:null,ctx:null,last:0};
+function fwBoom(){
+  if(!sound.on) return;
+  try{ var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; if(!sound.ctx) sound.ctx=new AC(); var c=sound.ctx;
+    var len=c.sampleRate*0.6, buf=c.createBuffer(1,len,c.sampleRate), d=buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+    var src=c.createBufferSource(); src.buffer=buf; var f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900+Math.random()*900;
+    var g=c.createGain(); g.gain.value=0.22; src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+  }catch(e){}
+}
+function fwSize(){ var r=window.devicePixelRatio||1; FW.cv.width=innerWidth*r; FW.cv.height=innerHeight*r; FW.ctx.setTransform(r,0,0,r,0,0); }
+function fwLaunch(x){
+  var W=innerWidth,H=innerHeight; x=x==null?W*(0.15+Math.random()*0.7):x;
+  FW.rockets.push({x:x,y:H,vx:(Math.random()-.5)*2,vy:-(H*0.0135+Math.random()*H*0.005),hue:Math.random()*360,ty:H*(0.15+Math.random()*0.3)});
+}
+function fwExplode(r){
+  var n=70+Math.floor(Math.random()*50), kind=Math.floor(Math.random()*3), multi=Math.random()<.4;
+  for(var i=0;i<n;i++){ var a=Math.PI*2*i/n, sp=kind===1?3.2:(1+Math.random()*3.6); if(kind===2) sp*= (i%2?1:.55);
+    FW.parts.push({x:r.x,y:r.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:.008+Math.random()*.012,hue:multi?Math.random()*360:r.hue+Math.random()*30,tw:Math.random()<.3});
+  }
+  fwBoom();
+}
+function fwTick(){
+  var c=FW.ctx,W=innerWidth,H=innerHeight;
+  c.globalCompositeOperation='destination-out'; c.fillStyle='rgba(0,0,0,.22)'; c.fillRect(0,0,W,H);
+  c.globalCompositeOperation='lighter';
+  for(var i=FW.rockets.length-1;i>=0;i--){ var r=FW.rockets[i]; r.x+=r.vx; r.y+=r.vy; r.vy+=0.12;
+    c.fillStyle='hsl('+r.hue+',100%,75%)'; c.beginPath(); c.arc(r.x,r.y,2.4,0,7); c.fill();
+    if(r.vy>=-1||r.y<=r.ty){ fwExplode(r); FW.rockets.splice(i,1); } }
+  for(var j=FW.parts.length-1;j>=0;j--){ var p=FW.parts[j]; p.x+=p.vx; p.y+=p.vy; p.vx*=.985; p.vy=p.vy*.985+.045; p.life-=p.decay;
+    if(p.life<=0){ FW.parts.splice(j,1); continue; }
+    var al=p.tw?(Math.random()<.5?p.life:p.life*.2):p.life;
+    c.fillStyle='hsla('+p.hue+',100%,'+(55+20*p.life)+'%,'+al+')'; c.beginPath(); c.arc(p.x,p.y,1.9*p.life+.6,0,7); c.fill(); }
+  if(FW.parts.length||FW.rockets.length) FW.raf=requestAnimationFrame(fwTick);
+  else { FW.raf=0; c.globalCompositeOperation='source-over'; c.clearRect(0,0,W,H); }
+}
+function fireworks(count){
+  FW.cv=FW.cv||$('fwCanvas'); if(!FW.cv) return; FW.ctx=FW.ctx||FW.cv.getContext('2d');
+  if(!FW.raf) fwSize();
+  count=count||6; for(var k=0;k<count;k++) setTimeout(function(){ fwLaunch(); if(!FW.raf) FW.raf=requestAnimationFrame(fwTick); }, k*260+Math.random()*180);
+}
+addEventListener('resize',function(){ if(FW.cv&&FW.raf) fwSize(); });
 function showApp(){
   $('loginView').hidden=true; $('deskView').hidden=false; $('mobView').hidden=false;
   var u=session.user, ini=(u.name||u.username).trim().split(/\s+/).slice(-1)[0].charAt(0)||'?';
@@ -522,6 +574,8 @@ function showApp(){
   if(!provState.started){ provState.started=true; playProv(); startNavFlash(); provState.loop=setInterval(cycleProv, 6500); }
   paintFxBtn();
   paintSoundBtn();
+  var fb=$('fwBtn'); if(fb){ fb.hidden=false; fb.title=fb.ariaLabel=t('Bắn pháo hoa'); }
+  if(fx.on && !FW.welcomed){ FW.welcomed=true; setTimeout(function(){ fireworks(7); }, 600); }
 }
 $('loginForm').addEventListener('submit', function(e){
   e.preventDefault();
@@ -1173,6 +1227,7 @@ document.addEventListener('click', function(e){
     var act=el.getAttribute('data-act');
     if(act==='logout') return logout();
     if(act==='nextProv') return nextProv();
+    if(act==='fireworks') return fireworks(8);
     if(act==='toggleSound') return toggleSound();
     if(act==='toggleFx') return toggleFx();
     if(act==='reloadLog') return reloadLogs();
