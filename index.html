@@ -442,7 +442,7 @@ var DEFAULT_PINS = ['kiemke','kho','treo'];
       Gửi file mẫu để bổ sung cột bắt buộc chính xác cho từng loại.
    ===================================================================== */
 var FILE_TYPES = [
-  {id:'import_summary', name:t('Tổng nhập (Import_Summary)'),                 match:/import[\s_-]*summary/i,           need:[], tools:['dauvao','phieu','anh','kho']},
+  {id:'import_summary', name:t('Tổng nhập (Import_Summary)'),                 match:/import[\s_-]*summary/i,           need:[], tools:['dauvao','phieu','anh','kho','ycxuat']},
   {id:'export',         name:t('Tổng xuất (Export)'),                         match:/^export|tong[\s_-]*xuat/i,        need:[], tools:['phieu','tram','ycxuat']},
   {id:'giao_dich_treo', name:t('Giao dịch treo (giao_dich_treo)'),            match:/giao[\s_-]*dich[\s_-]*treo/i,     need:[], tools:['treo']},
   {id:'stock_model',    name:t('Tồn kho BCCS (stock_model_detail_report)'),   match:/stock[\s_-]*model/i,              need:[], tools:['treo']},
