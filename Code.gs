@@ -22,7 +22,8 @@ var SESSION_DAYS = 180;
 var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage', SH_ACC = 'AccessLog';
 var ACC_COLS = ['time','user','name','action','app','detail','device'];
 var ACC_MAX_ROWS = 30000; // nhật ký quá số dòng này thì xóa bớt 5.000 dòng cũ nhất
-var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin','links'];
+var USER_COLS = ['username','salt','hash','name','role','apps','canImport','active','created','lastLogin','links','wa'];
+var SH_CONTACTS = 'Contacts', CONTACT_COLS = ['name','phone','unit','note'];
 
 /* ---------------- Cài đặt lần đầu ---------------- */
 function setup() {
@@ -32,7 +33,9 @@ function setup() {
   ensureSheet_(SH_LOG, ['time','user','type','typeName','file','rows','status','note','batch']);
   ensureSheet_(SH_USAGE, ['username','app','count','last']);
   ensureSheet_(SH_ACC, ACC_COLS);
+  ensureSheet_(SH_CONTACTS, CONTACT_COLS);
   var us = ss_().getSheetByName(SH_USERS); if (us.getRange(1, 11).getValue() !== 'links') us.getRange(1, 11).setValue('links').setFontWeight('bold');
+  if (us.getRange(1, 12).getValue() !== 'wa') us.getRange(1, 12).setValue('wa').setFontWeight('bold');
   if (!findUser_(ADMIN_USERNAME)) {
     var salt = Utilities.getUuid();
     sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, ADMIN_PASSWORD_INIT), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
@@ -60,6 +63,10 @@ function doPost(e) {
     if (a === 'trackOpen') { lock.waitLock(10000); return json_(trackOpen_(me, b.app)); }
     if (a === 'logout') { deleteSession_(b.token); logAcc_(me, 'logout'); return json_({ ok: true }); }
     if (a === 'changePassword') { var cp = changePassword_(me, b); logAcc_(me, cp.ok ? 'password' : 'password_fail'); return json_(cp); }
+    if (a === 'waBoot') return json_({ ok: true, cfg: waCfg_(false), contacts: contacts_(), me: { wa: String(me.wa || ''), name: me.name, username: me.username } });
+    if (a === 'saveMyWa') return json_(saveMyWa_(me, b.wa));
+    if (a === 'waSend' && b.logOnly) { logAcc_(me, 'wa', b.app || '', (b.to || []).map(normPhone_).join(',') + ' · ' + String(b.logOnly).slice(0, 10)); return json_({ ok: true }); }
+    if (a === 'waSend') { var ws = waSend_(me, b); logAcc_(me, 'wa', b.app || '', (b.to || []).join(',') + ' · ' + (ws.ok ? 'OK' : (ws.error || ''))); return json_(ws); }
     if (a === 'toolCred') { var tc = toolCred_(me, b.app); logAcc_(me, 'sso', b.app, tc.ok ? (tc.label || '') : (tc.error || '')); return json_(tc); }
     if (a === 'checkApp') return json_({ ok: true, allowed: canUse_(me, b.app), user: pub_(me) }); // để các tool kiểm tra quyền
 
@@ -80,6 +87,9 @@ function doPost(e) {
     if (a === 'saveToolAccounts') { var sa = saveToolAccounts_(b.accounts); if (sa.ok) logAcc_(me, 'saveToolAcc'); return json_(sa); }
     if (a === 'deleteUser') { var du = deleteUser_(me, b.username); if (du.ok) logAcc_(me, 'deleteUser', '', String(b.username || '')); return json_(du); }
     if (a === 'accessLog') return json_(accessLog_(b));
+    if (a === 'saveContacts') { var sc = saveContacts_(b.contacts); if (sc.ok) logAcc_(me, 'saveContacts', '', String(sc.count)); return json_(sc); }
+    if (a === 'getWaConfig') return json_({ ok: true, cfg: waCfg_(true) });
+    if (a === 'saveWaConfig') { var sw = saveWaCfg_(b.cfg || {}); logAcc_(me, 'saveWaCfg'); return json_(sw); }
     if (a === 'freshness') return json_({ ok: true, fresh: freshness_() });
     return json_({ ok: false, error: 'Không rõ thao tác: ' + a });
   } catch (err) {
@@ -220,7 +230,7 @@ function findUser_(username) {
 function links_(u) { try { return JSON.parse(u.links || '{}') || {}; } catch (e) { return {}; } }
 function pub_(u) {
   return { links: links_(u), username: u.username, name: u.name, role: u.role, apps: u.apps === '*' ? '*' : String(u.apps || '').split(',').filter(String),
-           canImport: !!u.canImport, active: !!u.active, lastLogin: u.lastLogin || '' };
+           canImport: !!u.canImport, active: !!u.active, lastLogin: u.lastLogin || '', wa: String(u.wa || '') };
 }
 function canUse_(u, app) {
   if (u.role === 'admin' || u.apps === '*') return true;
@@ -235,10 +245,11 @@ function saveUser_(x) {
   if (!u) {
     if (String(x.password || '').length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
     var salt = Utilities.getUuid();
-    sh.appendRow([name, salt, hash_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {})]);
+    sh.appendRow([name, salt, hash_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {}), x.wa ? "'" + normPhone_(x.wa) : '']);
   } else {
     sh.getRange(u._row, 4, 1, 5).setValues([[x.name || name, role, apps, !!x.canImport, x.active !== false]]);
     sh.getRange(u._row, 11).setValue(JSON.stringify(x.links || {}));
+    if (x.wa != null) { if (sh.getRange(1, 12).getValue() !== 'wa') sh.getRange(1, 12).setValue('wa').setFontWeight('bold'); sh.getRange(u._row, 12).setValue(normPhone_(x.wa) ? "'" + normPhone_(x.wa) : ''); }
     if (x.password) {
       if (String(x.password).length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
       var s2 = Utilities.getUuid();
@@ -372,4 +383,77 @@ function freshness_() {
     if (!out[r[2]] || out[r[2]].time < t) out[r[2]] = { time: t, user: r[1], file: r[4] };
   });
   return out;
+}
+
+
+/* ---------------- WhatsApp: danh bạ chung + gửi tin ----------------
+   Cách 1 (link): trình duyệt mở WhatsApp với nội dung soạn sẵn, người dùng bấm Gửi.
+   Cách 2 (api):  máy chủ gửi thẳng qua WhatsApp Business Cloud API của Meta.
+   Token Meta CHỈ lưu ở Script Properties (WA_TOKEN), không bao giờ trả về trình duyệt. */
+function normPhone_(p) { return String(p || '').replace(/[^\d]/g, '').replace(/^00/, ''); }
+function contacts_() {
+  var sh = ss_().getSheetByName(SH_CONTACTS); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, CONTACT_COLS.length).getValues()
+    .filter(function (r) { return r[0] || r[1]; })
+    .map(function (r) { return { name: String(r[0]), phone: normPhone_(r[1]), unit: String(r[2] || ''), note: String(r[3] || '') }; });
+}
+function saveContacts_(list) {
+  if (!Array.isArray(list)) return { ok: false, error: 'Dữ liệu danh bạ không hợp lệ' };
+  var rows = [];
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i] || {}, ph = normPhone_(c.phone), nm = String(c.name || '').trim().slice(0, 60);
+    if (!nm && !ph) continue;
+    if (!nm || ph.length < 8) return { ok: false, error: 'Dòng ' + (i + 1) + ': cần tên và số có mã nước (vd 509…)' };
+    rows.push([nm, "'" + ph, String(c.unit || '').slice(0, 60), String(c.note || '').slice(0, 120)]);
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = ensureSheet_(SH_CONTACTS, CONTACT_COLS);
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, CONTACT_COLS.length).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, CONTACT_COLS.length).setValues(rows);
+  } finally { lock.releaseLock(); }
+  return { ok: true, count: rows.length };
+}
+function saveMyWa_(me, wa) {
+  var ph = normPhone_(wa);
+  if (ph && ph.length < 8) return { ok: false, error: 'Số WhatsApp cần có mã nước, vd 509xxxxxxxx' };
+  var us = sheet_(SH_USERS); if (us.getRange(1, 12).getValue() !== 'wa') us.getRange(1, 12).setValue('wa').setFontWeight('bold');
+  us.getRange(me._row, USER_COLS.indexOf('wa') + 1).setValue(ph ? "'" + ph : '');
+  return { ok: true, wa: ph };
+}
+function waCfg_(admin) {
+  var pr = PropertiesService.getScriptProperties(), c = {};
+  try { c = JSON.parse(pr.getProperty('WA_CFG') || '{}') || {}; } catch (e) {}
+  var hasTok = !!pr.getProperty('WA_TOKEN');
+  var out = { mode: c.mode === 'api' ? 'api' : 'link', apiReady: c.mode === 'api' && hasTok && !!c.phoneId };
+  if (admin) { out.phoneId = c.phoneId || ''; out.template = c.template || ''; out.tplLang = c.tplLang || 'en'; out.hasToken = hasTok; }
+  return out;
+}
+function saveWaCfg_(x) {
+  var pr = PropertiesService.getScriptProperties();
+  var c = { mode: x.mode === 'api' ? 'api' : 'link', phoneId: String(x.phoneId || '').replace(/\D/g, ''), template: String(x.template || '').trim(), tplLang: String(x.tplLang || 'en').trim() };
+  pr.setProperty('WA_CFG', JSON.stringify(c));
+  if (x.clearToken) pr.deleteProperty('WA_TOKEN');
+  else if (x.token) pr.setProperty('WA_TOKEN', String(x.token).trim());
+  return { ok: true, cfg: waCfg_(true) };
+}
+/** Gửi qua Cloud API. Nếu có template thì gửi template (nội dung tin là tham số {{1}}) — bắt buộc khi người nhận chưa nhắn cho số doanh nghiệp trong 24 giờ. */
+function waSend_(me, b) {
+  var c = waCfg_(true), tok = PropertiesService.getScriptProperties().getProperty('WA_TOKEN');
+  if (c.mode !== 'api' || !tok || !c.phoneId) return { ok: false, error: 'API_OFF' };
+  var to = (b.to || []).map(normPhone_).filter(function (p) { return p.length >= 8; }).slice(0, 30);
+  var text = String(b.text || '').slice(0, 3500);
+  if (!to.length || !text) return { ok: false, error: 'Thiếu người nhận hoặc nội dung' };
+  var results = to.map(function (p) {
+    var body = c.template
+      ? { messaging_product: 'whatsapp', to: p, type: 'template', template: { name: c.template, language: { code: c.tplLang || 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: text.replace(/\n+/g, ' · ').slice(0, 1000) }] }] } }
+      : { messaging_product: 'whatsapp', to: p, type: 'text', text: { preview_url: false, body: text } };
+    try {
+      var r = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/' + c.phoneId + '/messages', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify(body), muteHttpExceptions: true });
+      var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+      return r.getResponseCode() < 300 ? { to: p, ok: true } : { to: p, ok: false, error: (j.error && (j.error.error_user_msg || j.error.message)) || ('HTTP ' + r.getResponseCode()) };
+    } catch (e) { return { to: p, ok: false, error: String(e.message || e) }; }
+  });
+  var bad = results.filter(function (x) { return !x.ok; });
+  return { ok: !bad.length, results: results, error: bad.length ? bad[0].error : '' };
 }

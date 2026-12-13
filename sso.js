@@ -118,3 +118,10 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
+
+/* WhatsApp dùng chung: nút nhắn tin ở mọi tool dùng danh bạ chung của trang chủ */
+(function () {
+  if (window.NatcomWA || document.querySelector('script[src*="/assethome/wa.js"]')) return;
+  var s = document.createElement('script'); s.src = '/assethome/wa.js'; s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
