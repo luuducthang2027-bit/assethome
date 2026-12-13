@@ -65,6 +65,8 @@
                ready: function () { return typeof window.renderLogin === 'function' && document.getElementById('root') && document.readyState === 'complete'; },
                go: function (c) { if (!$('#lu')) window.renderLogin(); setTimeout(function () { setVal($('#lu'), c.user); setVal($('#lp'), c.pass); submitForm($('#lf')); }, 50); } },
     // Pending giao hàng
+    ycxuat:  { type: FORM, ready: function () { var f = $('#lform'); return f && visible(f) && $('#lu') && $('#lp') && f; },
+               go: function (c) { setVal($('#lu'), c.user); setVal($('#lp'), c.pass); submitForm($('#lform')); } },
     pending: { type: FORM, ready: function () { var f = $('#lf'); return f && visible(f) && f.querySelector('[name=u]') && f; },
                go: function (c) { var f = $('#lf'); setVal(f.querySelector('[name=u]'), c.user); setVal(f.querySelector('[name=p]'), c.pass); submitForm(f); } },
     // Thư viện ảnh thiết bị (mật khẩu admin)

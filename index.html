@@ -1284,7 +1284,7 @@ document.addEventListener('submit', function(e){
    TÀI KHOẢN LIÊN KẾT TOOL — đăng nhập 1 lần: người dùng trang chủ mở tool
    thì tool tự đăng nhập bằng tài khoản liên kết (file sso.js trong mỗi tool).
    ===================================================================== */
-var SSO_APPS = ['tram','kho','treo','luong','chitieu','thuchi','phieu','pending','anh'];
+var SSO_APPS = ['tram','kho','treo','luong','chitieu','thuchi','phieu','pending','anh','ycxuat'];
 var TOOLACC = {}, toolAccDraft = null;
 function linksHtml(u){
   var links = u.links || {}, rows = SSO_APPS.filter(function(id){ return (TOOLACC[id]||[]).length; }).map(function(id){
