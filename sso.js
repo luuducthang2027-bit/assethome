@@ -125,3 +125,18 @@
   var s = document.createElement('script'); s.src = '/assethome/wa.js'; s.defer = true;
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* Nhật ký: ghi lại mỗi lần vào ứng dụng (kể cả mở thẳng link/bookmark, không qua trang chủ) */
+(function () {
+  try {
+    var sc = document.querySelector('script[src*="/assethome/sso.js"][data-app]'); if (!sc) return;
+    var app = sc.getAttribute('data-app');
+    var s = JSON.parse(localStorage.getItem('qlts_session') || sessionStorage.getItem('qlts_session') || 'null'); if (!s || !s.token) return;
+    if (/\/assethome\//.test(document.referrer || '')) return;          // mở từ trang chủ: trang chủ đã ghi rồi
+    var k = 'natlog_' + app, last = +sessionStorage.getItem(k) || 0;
+    if (Date.now() - last < 30 * 60e3) return;                          // tải lại trong 30 phút: không ghi trùng
+    sessionStorage.setItem(k, String(Date.now()));
+    fetch('https://script.google.com/macros/s/AKfycbxckPvykXfmBZFyPcYOt0SL-CQGAUcwf8W2_VAT4l9aMD1oNZRhsk3xTeewobhVLGpu/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true,
+      body: JSON.stringify({ action: 'visit', token: s.token, app: app, page: location.pathname, dev: (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'PC') + ' · direct' }) }).catch(function () {});
+  } catch (e) {}
+})();

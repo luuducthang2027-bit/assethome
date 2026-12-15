@@ -63,6 +63,7 @@ function doPost(e) {
     if (a === 'trackOpen') { lock.waitLock(10000); return json_(trackOpen_(me, b.app)); }
     if (a === 'logout') { deleteSession_(b.token); logAcc_(me, 'logout'); return json_({ ok: true }); }
     if (a === 'changePassword') { var cp = changePassword_(me, b); logAcc_(me, cp.ok ? 'password' : 'password_fail'); return json_(cp); }
+    if (a === 'visit') { logAcc_(me, 'visit', String(b.app || '').slice(0, 40), String(b.page || '').slice(0, 120)); return json_({ ok: true }); }
     if (a === 'waBoot') return json_({ ok: true, cfg: waCfg_(false), contacts: contacts_(), me: { wa: String(me.wa || ''), name: me.name, username: me.username } });
     if (a === 'saveMyWa') return json_(saveMyWa_(me, b.wa));
     if (a === 'waSend' && b.logOnly) { logAcc_(me, 'wa', b.app || '', (b.to || []).map(normPhone_).join(',') + ' · ' + String(b.logOnly).slice(0, 10)); return json_({ ok: true }); }
@@ -357,21 +358,22 @@ function accessLog_(b) {
   var sh = ss_().getSheetByName(SH_ACC);
   if (!sh || sh.getLastRow() < 2) return { ok: true, rows: [], total: 0 };
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, ACC_COLS.length).getValues();
-  var user = String(b.user || ''), act = String(b.act || ''), q = String(b.q || '').toLowerCase();
+  var user = String(b.user || ''), act = String(b.act || ''), app = String(b.app || ''), q = String(b.q || '').toLowerCase();
   var from = b.from ? new Date(b.from + 'T00:00:00') : null, to = b.to ? new Date(b.to + 'T23:59:59') : null;
-  var out = [], total = 0, today = new Date(), todayKey = today.toDateString(), stat = { logins: 0, users: {}, fails: 0 };
+  var out = [], total = 0, today = new Date(), todayKey = today.toDateString(), stat = { logins: 0, users: {}, fails: 0, opens: 0, apps: {} };
   for (var i = data.length - 1; i >= 0; i--) {
     var r = data[i], t = r[0] instanceof Date ? r[0] : new Date(r[0]);
-    if (t.toDateString() === todayKey) { if (r[3] === 'login') { stat.logins++; stat.users[r[1]] = 1; } if (r[3] === 'login_fail') stat.fails++; }
+    if (t.toDateString() === todayKey) { if (r[3] === 'login') { stat.logins++; stat.users[r[1]] = 1; } if (r[3] === 'login_fail') stat.fails++; if (r[3] === 'open' || r[3] === 'visit') { stat.opens++; if (r[4]) stat.apps[r[4]] = (stat.apps[r[4]] || 0) + 1; } }
     if (user && r[1] !== user) continue;
-    if (act && r[3] !== act) continue;
+    if (act === 'apps') { if (r[3] !== 'open' && r[3] !== 'visit') continue; } else if (act && r[3] !== act) continue;
+    if (app && r[4] !== app) continue;
     if (from && t < from) continue;
     if (to && t > to) continue;
     if (q && (r.join(' ').toLowerCase().indexOf(q) < 0)) continue;
     total++;
     if (out.length < 1000) out.push({ time: t.getTime(), user: r[1], name: r[2], act: r[3], app: r[4], detail: r[5], dev: r[6] });
   }
-  return { ok: true, rows: out, total: total, today: { logins: stat.logins, users: Object.keys(stat.users).length, fails: stat.fails } };
+  return { ok: true, rows: out, total: total, today: { logins: stat.logins, users: Object.keys(stat.users).length, fails: stat.fails, opens: stat.opens, apps: stat.apps } };
 }
 /** Lần import gần nhất của từng loại file (để admin thấy dữ liệu tool nào đã cũ). */
 function freshness_() {
