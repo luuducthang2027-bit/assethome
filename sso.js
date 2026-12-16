@@ -69,6 +69,9 @@
                go: function (c) { setVal($('#lu'), c.user); setVal($('#lp'), c.pass); submitForm($('#lform')); } },
     pending: { type: FORM, ready: function () { var f = $('#lf'); return f && visible(f) && f.querySelector('[name=u]') && f; },
                go: function (c) { var f = $('#lf'); setVal(f.querySelector('[name=u]'), c.user); setVal(f.querySelector('[name=p]'), c.pass); submitForm(f); } },
+    // Báo cáo biên bản bàn giao (pass = mã xem)
+    bienban: { type: FORM, ready: function () { var f = $('#login'); return f && visible(f) && $('#ma') && !$('#lgb').disabled && f; },
+               go: function (c) { setVal($('#ma'), c.pass); submitForm($('#login')); } },
     // Thư viện ảnh thiết bị (mật khẩu admin)
     anh:     { type: FORM, ready: function () { return $('#admPass') && typeof window.adminLogin === 'function' && document.readyState === 'complete'; },
                already: function () { return !!sget('adm'); },
