@@ -23,6 +23,9 @@ html[data-q=kho] .nv .lg::before{content:"";display:block;width:112px;height:25p
 /* nhãn natcom nền cam cho ô logo ở màn hình đăng nhập và thanh bên */
 html[data-q=request] .logo i,html[data-q=pending] .logo,html[data-q=viec] .logo::before{content:"";display:block;width:88px;height:34px;flex:none;border-radius:8px;font-size:0;color:transparent;background:var(--q) url(natcom-trang.svg) center/70px auto no-repeat}
 html[data-q=viec] .logo>svg{display:none}
+html[data-q=request] .brand{flex-wrap:wrap;gap:8px}
+html[data-q=request] .brand .logo{width:auto;height:auto;flex:1 0 100%;margin:0;background:none;box-shadow:none}
+html[data-q=pending] nav.side .brand{flex-wrap:wrap}
 html[data-q] [style*="Space Grotesk"]{font-family:var(--qf)!important}
 
 @media (max-width:640px){html[data-q=anh] header .logo{width:70px}html[data-q=anh] header .brand p{display:none}html[data-q=anh] header .brand h1{font-size:14px;white-space:normal;line-height:1.25}html[data-q=anh] .hbtn{padding:0 8px}
@@ -106,6 +109,7 @@ html[data-q=anh] :is(input,textarea,select):focus{box-shadow:0 0 0 3px #F26F2133
 html[data-q=phieu]{--pri:#CF4709;--priD:#A83C08;--priL:#FFF1E6;--ink:#1C1917;--mut:#57534E;--line:#E0DEDB;--bg:#F5F5F4;--blue:#CF4709}
 html[data-q=phieu] .side{background:#1C1917;border-right:0;color:#E7E5E4}
 html[data-q=phieu] .side .logo{color:#fff;--logo-acc2:#1C1917}
+html[data-q=phieu] .side>:not(button):not(.logo){color:#D6D3D1!important}
 html[data-q=phieu] .side button{color:#E7E5E4}
 html[data-q=phieu] .side button:hover{background:#292524}
 html[data-q=phieu] .side button.on{background:var(--q);color:#fff}
@@ -163,7 +167,7 @@ html[data-q=chitieu] nav .fab{box-shadow:0 4px 12px #1c191733}
 html[data-q=thuchi]:root{--brand:#1C1917;--pri:#CF4709;--lime:#FFE3D1;--coral:#F26F21}
 html[data-q=thuchi]:root[data-theme=light]{--bg:#F5F5F4;--soft:#F0EFED;--ink:#1C1917;--muted:#57534E;--line:#E0DEDB}
 @media (prefers-color-scheme:light){html[data-q=thuchi]:root:not([data-theme=dark]){--bg:#F5F5F4;--soft:#F0EFED;--ink:#1C1917;--muted:#57534E;--line:#E0DEDB}}
-html[data-q=thuchi]:root :is(.top .lang button.on,.pseg button.on,.mchips button.on,.fixbn,.role.admin,.sug,.btn.lime,.snap.b,.bnav .mid){color:#7C2A05}
+html[data-q=thuchi]:root :is(.top .lang button.on,.pseg button.on,.mchips button.on,.fixbn,.role.admin,.sug,.snap.b){color:#7C2A05}
 html[data-q=thuchi]:root .fixbn .btn{background:var(--q)}
 html[data-q=thuchi]:root .btn.lime,html[data-q=thuchi]:root .bnav .mid{background:var(--q);color:#fff}
 html[data-q=thuchi]:root .auth-lang .lang button.on{background:var(--q);color:#fff}
