@@ -52,7 +52,8 @@
     m.textContent = T.w[i];
     call('trang').then(function (html) {
       window.google = { script: { run: runner(null, null) } };
-      document.open(); document.write(html); document.close();
+      var go = function () { document.open(); document.write(html); document.close(); };
+      if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
     }, function (e) {
       m.textContent = '';
       if (e.login) return QL.need();
