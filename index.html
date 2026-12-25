@@ -729,6 +729,8 @@ $('loginForm').addEventListener('submit', function(e){
     .then(function(){ btn.disabled=false; btn.textContent=t('Đăng nhập'); });
 });
 /* tool nội bộ đưa người dùng sang đây để đăng nhập: xong thì quay lại đúng tool đó */
+/* tool chạy trên Apps Script: gửi phiên đăng nhập bằng POST (không đưa lên thanh địa chỉ) */
+function postOpen(url, target){ var f=document.createElement('form'); f.method='POST'; f.action=url; f.target=target; f.style.display='none'; var i=document.createElement('input'); i.type='hidden'; i.name='tk'; i.value=session.token; f.appendChild(i); document.body.appendChild(f); f.submit(); f.remove(); }
 function goBack(){ var b=null; try{ b=sessionStorage.getItem('qlts_back'); sessionStorage.removeItem('qlts_back'); }catch(e){}
   if(!b || !/^\/[A-Za-z0-9-]+\/[^\s]*$/.test(b) || b.indexOf('//')>=0 || /^\/assethome\//.test(b)) return false; location.href=b; return true; }
 function logout(){
@@ -1534,6 +1536,7 @@ document.addEventListener('click', function(e){
     if(snd) playSound(snd);
   }
   if((el=e.target.closest('a[data-app]'))){ trackOpen(el.getAttribute('data-app')); try{ sessionStorage.removeItem('natsso_'+el.getAttribute('data-app')); }catch(x){}
+    if(el.getAttribute('data-app')==='dauvao' && session && /\/exec/.test(el.href)){ e.preventDefault(); postOpen(el.href, el.target||'_blank'); return; }
     if(sound.on && !e.ctrlKey && !e.metaKey && !e.shiftKey && el.target!=='_blank'){ e.preventDefault(); var go=el.href; setTimeout(function(){ location.href=go; }, 260); }
     return; }
   if((el=e.target.closest('[data-locked]'))){ e.preventDefault(); var la=byId(el.getAttribute('data-locked')); toast(t('Bạn không có quyền dùng “')+(la?la.name:'')+t('”. Liên hệ admin Phòng QLTS để được cấp quyền.')); return; }
