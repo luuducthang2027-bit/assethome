@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>AssetHome</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF7F5;color:#1C1917;font:16px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",Arial,sans-serif}main{max-width:400px;padding:24px;text-align:center}a,button{color:#C2410C;font:600 15px/1.4 inherit;font-family:inherit}button{margin-top:12px;border:0;border-radius:10px;background:#C2410C;color:#fff;padding:12px 20px;cursor:pointer}</style>
+<script src="gate.js"></script></head>
+<body><main id="m" role="status"></main>
+<script>
+/* Mở các tool chạy trên Apps Script (Kiểm tra mã hàng, In biên bản) ngay trên trang chủ:
+   gửi phiên đăng nhập bằng POST, không phụ thuộc trình duyệt đang đăng nhập tài khoản Google nào.
+   window.google.script.run được thay bằng fetch nên trang của tool không phải sửa. */
+(function () {
+  var U = {
+    dauvao: 'https://script.google.com/macros/s/AKfycbxfEpnFX3Nd8Pzue5rOGQVsFOwy9sRS1iCX0JvFOp_k1XfIpLOmlraAkVeoc8Xp5fbrNg/exec',
+    inbb: 'https://script.google.com/macros/s/AKfycbyVG-z8p3bqqdoG3ufeAPrIKelICYa9GFT2_hkDQ-3L1ZkZr1d0izeNovrmZBYFNuBG/exec'
+  };
+  var id = location.hash.replace('#', ''), url = Object.prototype.hasOwnProperty.call(U, id) ? U[id] : '', QL = window.QLTS;
+  var l = null; try { l = localStorage.getItem('qlts_lang'); } catch (e) {} var i = l === 'vi' ? 1 : l === 'ht' ? 2 : 0;
+  var T = {
+    w: ['Opening…', 'Đang mở…', 'Ap louvri…'],
+    e: ['Could not reach the server. Check the network and try again.', 'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.', 'Pa ka konekte ak sèvè a. Tcheke rezo a epi eseye ankò.'],
+    r: ['Try again', 'Thử lại', 'Eseye ankò'],
+    s: ['Your session has ended, nothing was saved. Sign in on AssetHome in a new tab (tick "remember"), come back here and save again.', 'Phiên đăng nhập đã hết, chưa lưu. Đăng nhập AssetHome ở tab mới (nhớ chọn ghi nhớ), quay lại đây rồi bấm lưu lần nữa.', 'Sesyon w fini, anyen pa anrejistre. Konekte sou AssetHome nan yon lòt tab (chwazi "sonje m"), tounen isit la epi anrejistre ankò.']
+  };
+  function call(fn, args) {
+    return fetch(url, { method: 'POST', body: JSON.stringify({ viec: 'in', tk: QL.token(), fn: fn, args: args || [] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) return j.kq; var e = new Error((j && j.loi) || 'ERROR'); e.login = j && j.loi === 'LOGIN'; throw e; });
+  }
+  function bar() {
+    var o = document.getElementById('ql-bar'); if (o) o.remove();
+    var b = document.createElement('div'); b.id = 'ql-bar'; b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;background:#1C1917;color:#fff;border-radius:12px;padding:14px 16px;font:14px/1.5 system-ui,Arial,sans-serif';
+    b.textContent = T.s[i] + ' ';
+    var a = document.createElement('a'); a.href = '/assethome/'; a.target = '_blank'; a.textContent = 'AssetHome →'; a.style.cssText = 'color:#FDBA74;font-weight:700'; b.appendChild(a);
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'float:right;background:none;border:0;color:#fff;font-size:18px;cursor:pointer'; x.onclick = function () { b.remove(); }; b.prepend(x);
+    document.body.appendChild(b);
+  }
+  function runner(ok, no) {
+    return new Proxy({}, { get: function (_, k) {
+      if (k === 'withSuccessHandler') return function (f) { return runner(f, no); };
+      if (k === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      if (k === 'withUserObject') return function () { return runner(ok, no); };
+      return function () {
+        call(String(k), [].slice.call(arguments)).then(function (v) { if (ok) ok(v); }, function (e) { if (e.login) { e.message = T.s[i]; bar(); } if (no) no(e); });
+      };
+    } });
+  }
+  var m = document.getElementById('m');
+  function open() {
+    if (!url) { location.replace('/assethome/'); return; }
+    if (!QL.token()) { m.textContent = ''; QL.need(); return; }
+    m.textContent = T.w[i];
+    call('trang').then(function (html) {
+      window.google = { script: { run: runner(null, null) } };
+      document.open(); document.write(html); document.close();
+    }, function (e) {
+      m.textContent = '';
+      if (e.login) return QL.need();
+      var p = document.createElement('p'), b = document.createElement('button'); p.textContent = T.e[i]; b.textContent = T.r[i]; b.onclick = open; m.appendChild(p); m.appendChild(b);
+    });
+  }
+  open();
+})();
+</script></body></html>
