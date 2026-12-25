@@ -1,0 +1,139 @@
+<!doctype html><html lang="vi" data-q="kd"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Báo cáo kinh doanh · BM01, BM02</title><style>
+:root{--bg:#F5F5F4;--fg:#1C1917;--pn:#fff;--bd:#D6D3D1;--ac:#CF4709;--mu:#57534E;--lg:#FFF8F3;box-sizing:border-box}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--fg);font:15px/1.55 "Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif;padding:0 0 72px}
+.hd{background:#CF4709;color:#fff;padding:14px max(20px,calc((100vw - 980px)/2));display:flex;align-items:center;gap:16px}.hd img{width:92px;height:22px;object-fit:contain;object-position:left}
+.hd h1{font:700 18px/1.3 inherit;font-family:inherit;margin:0}
+main{max-width:1020px;margin:0 auto;padding:20px}p.s{color:var(--mu);margin:0 0 18px;max-width:75ch}
+.g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+section{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:18px;min-width:0}
+h2{font:700 16px/1.35 inherit;font-family:inherit;margin:0 0 8px}label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+input[type=file],input[type=text]{width:100%;min-height:42px;border:1px solid #A8A29E;background:#fff;color:var(--fg);padding:8px;border-radius:8px;font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1 1 120px}
+button{margin-top:16px;min-height:44px;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}button:hover{background:#A83C08}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #F26F21;outline-offset:2px}button:disabled{opacity:.5;cursor:wait}
+pre{background:var(--lg);border:1px solid var(--bd);border-radius:8px;padding:10px;max-height:230px;overflow:auto;white-space:pre-wrap;font:12.5px/1.5 Consolas,monospace;margin:14px 0 0}pre:empty{display:none}
+a.dl{display:inline-block;margin-top:12px;background:#1C1917;color:#fff;font-weight:600;padding:11px 16px;border-radius:8px;text-decoration:none}small{color:var(--mu)}
+</style><link rel="stylesheet" href="/assethome/qlts.css"><script src="/assethome/gate.js"></script></head><body><header class="hd"><img src="/assethome/natcom-trang.svg" alt="natcom"><h1>Báo cáo kinh doanh: BM01, BM02</h1></header><main>
+<p class="s">Chọn file tháng trước (làm mẫu, đã có công thức) và các file WMS tháng này. Tool dán dữ liệu, giữ nguyên công thức; Excel tự tính khi mở file. File được xử lý ngay trên máy của bạn, không gửi lên mạng.</p>
+<section style="margin-bottom:16px"><h2>Thông số chung</h2><div class="row">
+<div><label for="od">Ngày chốt kỳ trước</label><input type="text" id="od" value=""></div>
+<div><label for="nd">Ngày chốt kỳ này</label><input type="text" id="nd" value=""></div>
+<div><label for="rt">Tỷ giá HTG/USD (BM02)</label><input type="text" id="rt" value="146"></div></div></section>
+<div class="g">
+<section><h2>BM02: phương tiện vận tải, TTBVP</h2>
+<label for="a0">BM02 kỳ trước (xlsx, có công thức)</label><input type="file" id="a0" accept=".xlsx">
+<label for="a1">Bao_cao_ton_tien (tồn kho tools, cột E mã tài sản)</label><input type="file" id="a1" accept=".xls,.xlsx">
+<label for="a2">Import_from_provider (mua mới)</label><input type="file" id="a2" accept=".xls,.xlsx">
+<label for="a3">Import_for_recall (thu hồi, có thể trống)</label><input type="file" id="a3" accept=".xls,.xlsx">
+<label for="a4">Export (xuất sử dụng; tự bỏ xuất chuyển kho)</label><input type="file" id="a4" accept=".xls,.xlsx">
+<button id="b2">Tạo BM02</button><pre id="l2"></pre><div id="d2"></div></section>
+<section><h2>BM01: hàng hóa kinh doanh</h2>
+<label for="c0">BM01 kỳ trước (xlsx, có công thức)</label><input type="file" id="c0" accept=".xlsx">
+<label for="c1">Pending tài chính (sheet ton all)</label><input type="file" id="c1" accept=".xls,.xlsx">
+<label for="c2">PL2 hàng mua mới (xlsx hoặc xls)</label><input type="file" id="c2" accept=".xls,.xlsx">
+<div class="row"><div><label for="pc">Cột kho, tên, ĐVT, trạng thái, số lượng</label><input type="text" id="pc" value="C,D,E,F,G"></div><div><label for="pr">Dòng bắt đầu</label><input type="text" id="pr" value="6"></div></div>
+<small>Tự nhận biết 2 dạng: báo cáo Stock report trans detail (không cần chỉnh cột) hoặc sheet PL2 cũ (dùng cột bên trên).</small><br>
+<button id="b1">Tạo BM01</button><pre id="l1"></pre><div id="d1"></div></section></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* Chỉ người đã đăng nhập AssetHome và được cấp quyền "Báo cáo kinh doanh" */
+(async()=>{const tk=QLTS.token();if(!tk)return QLTS.need();try{const j=await(await fetch('https://script.google.com/macros/s/AKfycbxckPvykXfmBZFyPcYOt0SL-CQGAUcwf8W2_VAT4l9aMD1oNZRhsk3xTeewobhVLGpu/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'checkApp',token:tk,app:'kd'})})).json();if(!j.ok||!j.allowed)QLTS.need()}catch(e){}})();
+/* Ngày chốt mặc định: tháng gần nhất đã kết thúc và tháng trước đó */
+(()=>{const t=new Date(),d=k=>{const x=new Date(t.getFullYear(),t.getMonth()-k,0);return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+x.getFullYear()};document.getElementById('nd').value=d(0);document.getElementById('od').value=d(1)})();
+const $=i=>document.getElementById(i),VM=()=>ExcelJS.ValueType.Merge;
+const rdx=async f=>XLSX.read(await f.arrayBuffer(),{type:'array'});
+const sh=(w,p)=>{const n=w.SheetNames.find(x=>x.toLowerCase().startsWith(p.toLowerCase()))||w.SheetNames[0];return XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,raw:true,defval:null})};
+const val=c=>{const v=c.value;if(v&&typeof v=='object'){if('result' in v)return v.result;if(v.richText)return v.richText.map(t=>t.text).join('');if('formula' in v||'sharedFormula' in v)return null;if(v instanceof Date)return v}return v};
+const F=f=>({formula:f});
+const wsn=(wb,p)=>{const w=wb.worksheets.find(x=>x.name.startsWith(p));if(!w)throw new Error('Không thấy sheet '+p+' trong file mẫu');return w};
+const isM=c=>c.type===VM();
+const clr=(ws,r1,r2,c1,c2)=>{for(let r=r1;r<=Math.max(r2,r1);r++)for(let c=c1;c<=c2;c++){const x=ws.getCell(r,c);if(!isM(x))x.value=null}};
+const unm=(ws,r)=>Object.keys(ws._merges).forEach(k=>{if(ws._merges[k].model.top>=r)ws.unMergeCells(k)});
+const cs=(ws,r,c1,c2)=>{const a=[];for(let c=c1;c<=c2;c++)a.push(JSON.parse(JSON.stringify(ws.getCell(r,c).style)));return a};
+const ap=(ws,r,st,c1)=>st.forEach((s,i)=>{const x=ws.getCell(r,c1+i);if(!isM(x))x.style=JSON.parse(JSON.stringify(s))});
+const dates=(wb,skip)=>{const o=$('od').value.trim(),n=$('nd').value.trim(),os=o.slice(0,5),re=new RegExp(os.replace('/','\\/')+'(?!\\/)');
+ wb.worksheets.forEach(w=>{if(skip.some(s=>w.name.startsWith(s)))return;for(let r=1;r<=6;r++)w.getRow(r).eachCell(c=>{if(typeof c.value=='string')c.value=c.value.replace(o,n).replace(re,n)})})};
+const save=async(wb,name,box)=>{wb.calcProperties={fullCalcOnLoad:true};const b=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.className='dl';a.href=URL.createObjectURL(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;a.textContent='Tải '+name;$(box).innerHTML='';$(box).appendChild(a)};
+const need=(ids)=>{for(const i of ids)if(!$(i).files[0])throw new Error('Thiếu file: '+$(i).previousElementSibling.textContent)};
+const run=(btn,lg,box,fn)=>$(btn).onclick=async()=>{const L=$(lg);L.textContent='Đang xử lý, có thể mất 1 phút…\n';$(box).innerHTML='';$(btn).disabled=true;await new Promise(r=>setTimeout(r,60));try{await fn(m=>L.textContent+=m+'\n')}catch(e){L.textContent+='Lỗi: '+e.message+'\n'}$(btn).disabled=false};
+const first=(R,ci,from=0)=>{for(let i=from;i<R.length;i++)if(R[i]&&/^\d{4,7}$/.test(String(R[i][ci]??'').trim()))return i;return R.length};
+
+run('b2','l2','d2',async log=>{
+ need(['a0','a1','a2','a4']);const rate=+$('rt').value||146,wb=new ExcelJS.Workbook();await wb.xlsx.load(await $('a0').files[0].arrayBuffer());
+ dates(wb,['4List','code','Sheet']);
+ const p1=wsn(wb,'PL1_'),p4a=wsn(wb,'PL4A_'),dk=wsn(wb,'3T'),p4=wsn(wb,'PL4B_'),p2=wsn(wb,'PL2A'),p3=wsn(wb,'PL2B'),p5=wsn(wb,'PL3A'),lc=wsn(wb,'4List');
+ // 1. đầu kỳ = cuối kỳ trước
+ for(let r=8;r<=32;r++)for(let c=3;c<=26;c++){const d=dk.getCell(r,c);if(isM(d))continue;if(r<=27||d.value==null)d.value=val(p4a.getCell(r,c))}
+ for(let r=8;r<=27;r++){p1.getCell(r,4).value=val(p1.getCell(r,18))||0;p1.getCell(r,5).value=val(p1.getCell(r,19))||0}
+ p1.getCell('D28').value=F('SUM(D8:D27)');p1.getCell('E28').value=F('SUM(E8:E27)');p1.getCell('F38').value=F('E28');
+ // 2. list code
+ const map={},grp=new Set();let last=1;for(let r=2;r<=lc.rowCount;r++){const k=val(lc.getCell(r,1));if(k==null||k==='')continue;last=r;map[String(k).trim()]=[val(lc.getCell(r,2)),val(lc.getCell(r,4))];grp.add(val(lc.getCell(r,4)))}
+ const G=[...grp].filter(Boolean),gf=re=>G.find(n=>re.test(n));
+ const guess=n=>{n=String(n||'').toLowerCase();return(/xách tay|laptop|notebook/.test(n)&&gf(/XÁCH TAY/))||(/case|desktop|để bàn|imac|monitor|màn hình/.test(n)&&gf(/ĐỂ BÀN/))||(/máy in|printer|photocopy/.test(n)&&gf(/MÁY IN/))||(/điều hòa|air condition|a\/c/.test(n)&&gf(/ĐIỀU HÒA/))||(/ghế|chair|sofa|bàn |table|tủ /.test(n)&&gf(/BÀN GHẾ/))||gf(/TTBVP KHÁC/)};
+ const addc=(code,name)=>{code=String(code).trim();if(map[code])return;const g=guess(name);last++;lc.getCell(last,1).value=code;lc.getCell(last,2).value='OFFICE equipment';lc.getCell(last,3).value=name;lc.getCell(last,4).value=g;map[code]=['OFFICE equipment',g];log('Mã mới '+code+' đã xếp vào "'+g+'". Kiểm tra lại nhóm này.')};
+ // 3. PL4B từ Bao_cao_ton_tien
+ const wT=await rdx($('a1').files[0]),lm={};if(wT.SheetNames.includes('Sheet1'))sh(wT,'Sheet1').forEach(x=>{if(x&&x[0]!=null&&x[1]!=null)lm[String(x[0]).trim()]=x[1]});let R=sh(wT,'Page'),i0=first(R,4),rows=[];
+ for(let i=i0;i<R.length;i++){const x=R[i];if(!x||!/^\d{4,7}$/.test(String(x[4]??'').trim()))continue;const k=String(x[4]).trim();let nh=lm[k]||((typeof x[11]=='string'&&x[11][0]!='#')?x[11]:null)||(map[k]?map[k][0]:null);if(/^(Air conditioning|OFFICE equipment)$/i.test(String(nh||''))){rows.push(x.slice(1,11));if(!map[k])addc(k,x[3])}}
+ unm(p4,7);const t7=cs(p4,7,1,17);clr(p4,7,p4.rowCount+5,1,17);
+ rows.forEach((x,i)=>{const r=7+i;p4.getCell(r,1).value=i+1;x.forEach((v,j)=>p4.getCell(r,2+j).value=v);
+  p4.getCell(r,12).value=F(`K${r}/${rate}`);p4.getCell(r,13).value=F(`LEFT(C${r},3)`);p4.getCell(r,14).value=F(`VLOOKUP(E${r},'4List code'!A:B,2,0)`);p4.getCell(r,16).value=F(`VLOOKUP(E${r},'4List code'!A:D,4,0)`);p4.getCell(r,17).value=F(`J${r}/67`);ap(p4,r,t7,1)});
+ const ft=7+rows.length+2;p4.getCell(ft,7).value='PHÒNG QUẢN LÝ TÀI SẢN';p4.getCell(ft,10).value='PHÒNG QUẢN LÝ TÀI SẢN';log('PL4B: '+rows.length+' dòng, tổng '+Math.round(rows.reduce((s,x)=>s+(+x[9]||0),0)/rate)+' USD');
+ // 4. PL2A, PL2B
+ const imp=async(id,filt)=>{if(!$(id).files[0])return[];const R=sh(await rdx($(id).files[0]),'');return R.slice(first(R,7)).filter(x=>x&&/^\d{4,7}$/.test(String(x[7]??'').trim())&&filt(x))};
+ const A=await imp('a2',x=>/tool/i.test(x[1]||'')),st2=cs(p2,6,1,11);unm(p2,6);clr(p2,6,12,1,11);
+ A.forEach((x,i)=>{const r=6+i;p2.getCell(r,1).value=i+1;[1,6,7,8,9,11,12].forEach((c,j)=>p2.getCell(r,2+j).value=x[c]);p2.getCell(r,9).value=F(`H${r}/${rate}`);p2.getCell(r,10).value='New';p2.getCell(r,11).value=F(`VLOOKUP(D${r},'4List code'!$A$1:$D$39274,4,0)`);ap(p2,r,st2,1);addc(x[7],x[6])});
+ p2.getCell('C19').value=F(`SUM(I6:I${5+A.length})`);const lp=A.findIndex(x=>/XÁCH TAY/.test((map[String(x[7]).trim()]||[])[1]||''));p2.getCell('C22').value=lp>=0?F(`I${6+lp}/C20`):null;
+ const B=await imp('a3',x=>true);clr(p3,6,16,1,11);B.forEach((x,i)=>{const r=6+i;p3.getCell(r,1).value=i+1;p3.getCell(r,2).value=x[1];p3.getCell(r,3).value=x[1];[6,7,8,9,11,12].forEach((c,j)=>p3.getCell(r,4+j).value=x[c]);p3.getCell(r,10).value=F(`I${r}/${rate}`);p3.getCell(r,11).value=F(`VLOOKUP(E${r},'4List code'!A:D,4,0)`);addc(x[7],x[6])});
+ log('PL2A: '+A.length+' dòng. PL2B: '+B.length+' dòng.');
+ // 5. PL3A
+ const E=await imp('a4',x=>/tool/i.test(x[1]||'')&&!/transfer/i.test(x[22]||'')),st5=cs(p5,6,1,13);unm(p5,6);clr(p5,6,29,1,13);
+ E.forEach((x,i)=>{const r=6+i;p5.getCell(r,1).value=i+1;[[2,1],[3,6],[4,7],[5,9],[6,11],[11,12],[12,13],[13,18]].forEach(([c,k])=>p5.getCell(r,c).value=x[k]);p5.getCell(r,7).value=F(`L${r}/${rate}`);p5.getCell(r,8).value='new';p5.getCell(r,10).value=F(`VLOOKUP(D${r},'4List code'!A:D,4,0)`);ap(p5,r,st5,1);addc(x[7],x[6])});
+ p5.getCell(6+E.length+2,6).value='PHÒNG QUẢN LÝ TÀI SẢN';log('PL3A: '+E.length+' dòng (đã bỏ xuất chuyển kho).');
+ await save(wb,'BM02_T'+$('nd').value.slice(3,5)+'_'+$('nd').value.slice(6)+'.xlsx','d2');log('Xong. Mở file và xem cột kiểm tra U, V của PL1 (phải bằng 0) và sheet 2so sanh.')});
+
+run('b1','l1','d1',async log=>{
+ need(['c0','c1','c2']);const wb=new ExcelJS.Workbook();await wb.xlsx.load(await $('c0').files[0].arrayBuffer());
+ dates(wb,['time','Loai','đầu kỳ','Sheet4','3Sheet']);
+ const p1=wsn(wb,'PL1_'),p4a=wsn(wb,'PL4A_'),dk=wsn(wb,'2DAU'),p4=wsn(wb,'PL4B_'),p2=wsn(wb,'PL2_');
+ for(let r=1;r<=59;r++)for(let c=1;c<=21;c++){const d=dk.getCell(r,c);if(isM(d))continue;const v=val(p4a.getCell(r,c));if(v!=null||d.value!=null)d.value=v}
+ for(let r=8;r<=23;r++){p1.getCell(r,4).value=val(p1.getCell(r,14))||0;p1.getCell(r,5).value=val(p1.getCell(r,15))||0}
+ // mốc tuổi tồn kỳ trước theo từng mặt hàng
+ const k1={},k2={};for(let r=6;r<=p4.rowCount;r++){const n=val(p4.getCell(r,3)),a=val(p4.getCell(r,1)),s=val(p4.getCell(r,5)),q=+val(p4.getCell(r,6));if(!n||!a||!s||!q)continue;
+  const b=[19,21,23,25,27].findIndex(c=>+val(p4.getCell(r,c))===q);if(b<0)continue;k1[String(a).trim()+'|'+n+'|'+s]=b;k2[n+'|'+s]=b}
+ // Pending
+ const P=sh(await rdx($('c1').files[0]),'ton all'),items=[];let shop=null;
+ const tst=s=>{const c=String(s).split(' - ')[0].trim().toLowerCase();return/test|te0st/.test(c)||c=='sbt'||/ttpm_test/i.test(s)},
+  flt=(n,s)=>{const l=String(n||'').toLowerCase();return/test|topup|top up|lottery/.test(l)||l.startsWith('e')||tst(s)};
+ for(let i=7;i<P.length;i++){const x=P[i];if(!x||x[0]==null)continue;const a=String(x[0]).trim();if(a=='No.'||a.startsWith('Channel'))continue;
+  if(x[2]==null&&x[1]==null){shop=String(x[0]);items.push({h:shop});continue}
+  const q=+x[5];if(!isFinite(q)||q==0||flt(x[2],shop))continue;items.push({s:shop,t:x[1],n:x[2],u:x[3],st:x[4],q,p:+x[8]||0})}
+ // mốc tuổi tồn theo sheet time: mốc nào có số lượng/giá trị khác 0 (mỗi dòng chỉ 1 mốc)
+ const tm={},tw=wb.worksheets.find(w=>w.name=='time');if(tw)tw.eachRow((row,r)=>{if(r<7)return;const n=val(row.getCell(3));if(!n||tm[n]!=null)return;for(let i=0;i<5;i++){if((+val(row.getCell(9+2*i))||0)||(+val(row.getCell(10+2*i))||0)){tm[n]=i;break}}});
+ const th=cs(p4,6,1,30),td=cs(p4,7,1,30);unm(p4,6);clr(p4,6,p4.rowCount+5,1,30);let unk=0,nt=0;
+ items.forEach((it,i)=>{const r=6+i;if(it.h){p4.getCell(r,1).value=it.h;p4.getCell(r,17).value=F(`VLOOKUP(A${r},'Loai HHKD'!A:R,17,0)`);ap(p4,r,th,1);return}
+  [it.s,it.t,it.n,it.u,it.st,it.q].forEach((v,j)=>p4.getCell(r,1+j).value=v);p4.getCell(r,8).value=it.q;p4.getCell(r,9).value=it.p;p4.getCell(r,15).value=1;
+  p4.getCell(r,7).value=F(`H${r}-F${r}`);p4.getCell(r,10).value=F(`F${r}*I${r}`);p4.getCell(r,12).value=F(`VLOOKUP(C${r},'Loai HHKD'!$C$5:$M$10095,11,0)`);p4.getCell(r,13).value=F(`L${r}*H${r}`);
+  p4.getCell(r,17).value=F(`VLOOKUP(A${r},'Loai HHKD'!A:R,17,0)`);p4.getCell(r,18).value=F(`VLOOKUP(C${r},'Loai HHKD'!$C$5:$R$10086,16,0)`);
+  let b=tm[it.n];if(b==null){nt++}if(b==null)b=k1[String(it.s).trim()+'|'+it.n+'|'+it.st];if(b==null)b=k2[it.n+'|'+it.st];if(b==null){b=0;unk++;log('Chưa có mốc tuổi tồn: '+it.n+' ('+it.st+'). Tạm xếp "≤6 tháng", cần chỉnh tay.')}
+  for(let j=0;j<10;j++)p4.getCell(r,19+j).value=(j>>1)==b?F((j%2?'$M':'$F')+r):F(`IFERROR(VLOOKUP($C${r},time!$C$7:$T$3359,${7+j},0),0)`);
+  p4.getCell(r,29).value=F(`F${r}-S${r}-U${r}-W${r}-Y${r}-AA${r}`);p4.getCell(r,30).value=F(`M${r}-T${r}-V${r}-X${r}-Z${r}-AB${r}`);ap(p4,r,td,1)});
+ const last=5+items.length;for(let r=1;r<=4;r++)p4.getRow(r).eachCell(c=>{const v=c.value;if(v&&typeof v=='object'&&typeof v.formula=='string')c.value=F(v.formula.replace(/(\$?[A-Z]+\$?)(\d{3,4})\b/g,(m,a,n)=>+n>=200?a+last:m))});
+ p4.getCell(last+2,5).value='PHÒNG QUẢN LÝ TÀI SẢN';log('Mốc tuổi tồn: '+(items.filter(x=>!x.h).length-nt)+' dòng lấy theo sheet time, '+nt+' dòng không có trong time nên lấy mốc kỳ trước (soát lại các dòng này, hàng lâu năm có thể đã sang mốc cũ hơn).');log('PL4B: '+items.filter(x=>!x.h).length+' dòng hàng, '+items.filter(x=>x.h).length+' dòng tiêu đề kho.');
+ // PL2
+ const w2=await rdx($('c2').files[0]),R2=sh(w2,'PL2'),cl=$('pc').value.split(',').map(s=>s.trim().toUpperCase().charCodeAt(0)-65),s0=(+$('pr').value||6)-1;
+ let rows;const hi=R2.findIndex(x=>x&&x.some(v=>/^unit code$/i.test(String(v||'').trim())));
+ if(hi>=0){// báo cáo Stock report trans detail: dòng tiêu đề mặt hàng, dòng chi tiết bên dưới
+  const H=R2[hi].map(v=>String(v||'').trim().toLowerCase()),ci=H.indexOf('unit code'),co=H.indexOf('quantity stock out'),cn=H.indexOf('quantity stock in'),cr=H.indexOf('reasons');let cur=null;rows=[];
+  const bad=n=>/test|topup|top up|lottery/i.test(n)||/^e/i.test(n);
+  for(let i=hi+1;i<R2.length;i++){const x=R2[i];if(!x||x[0]==null&&x[1]==null)continue;
+   if(x[1]==null&&x[ci]==null){if(typeof x[0]=='string'&&x[co]==null&&x[cn]==null)cur=x[0].trim();continue}
+   if(cur==null||bad(cur)||!x[ci])continue;const rs=String(x[cr]||'').toLowerCase(),qo=+x[co]||0,qi=+x[cn]||0;
+   if(qo>0&&rs.includes('export good for sale'))rows.push([null,null,x[ci],cur,'pcs','NEW',qo]);
+   else if(qi>0&&rs.includes('inferior'))rows.push([null,null,x[ci],cur,'pcs','NEW',qi])}
+  rows=rows.map(r=>({0:0,1:0,2:r[2],3:r[3],4:r[4],5:r[5],6:r[6]}));cl.splice(0,5,2,3,4,5,6);log('PL2: đọc theo báo cáo Stock report trans detail (xuất bán cho kho cấp dưới + nhập từ cấp dưới; bỏ TOPUP, eCard, test, lottery).')}
+ else rows=R2.slice(s0).filter(x=>x&&x[cl[1]]&&+x[cl[4]]>0);const st2=cs(p2,6,1,11);unm(p2,6);clr(p2,6,p2.rowCount+3,2,11);
+ rows.forEach((x,i)=>{const r=6+i;cl.forEach((c,j)=>p2.getCell(r,3+j).value=x[c]);p2.getCell(r,2).value=F('I'+r);p2.getCell(r,8).value=F('K'+r);p2.getCell(r,9).value=F(`VLOOKUP(D${r},'Loai HHKD'!C:R,16,0)`);p2.getCell(r,10).value=F(`VLOOKUP(D${r},'PL4B_tồn kho HHKD'!C:L,10,0)`);p2.getCell(r,11).value=F(`J${r}*G${r}`);ap(p2,r,st2,1)});
+ p2.getCell('H4').value=F(`SUM(H6:H${5+rows.length})`);log('PL2: '+rows.length+' dòng. Kiểm tra PL1 cột F, G (SUMIF PL2) phủ hết các dòng này.');
+ await save(wb,'BM01_T'+$('nd').value.slice(3,5)+'_'+$('nd').value.slice(6)+'.xlsx','d1');log('Xong. Mở file: ô kiểm tra AC, AD của PL4B phải bằng 0, 1so sánh đối chiếu đầu kỳ.')});
+</script><script src="/assethome/sso.js" data-app="kd"></script></body></html>
