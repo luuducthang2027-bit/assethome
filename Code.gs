@@ -104,12 +104,17 @@ function doPost(e) {
 function login_(b) {
   var u = findUser_(String(b.username || '').toLowerCase().trim());
   DEV = String(b.dev || '').slice(0, 80);
+  // Sai 5 lần thì khóa đăng nhập tài khoản đó 15 phút
+  var cache = CacheService.getScriptCache(), fk = 'f_' + String(b.username || '').toLowerCase().trim().slice(0, 40), fails = Number(cache.get(fk) || 0);
+  if (fails >= 5) return { ok: false, error: 'Sai quá 5 lần, thử lại sau 15 phút' };
   if (!u || hash_(u.salt, String(b.password || '')) !== u.hash) {
     logAcc_({ username: String(b.username || '').toLowerCase().trim().slice(0, 40), name: '' }, 'login_fail');
+    cache.put(fk, String(fails + 1), 900);
     Utilities.sleep(600);
     return { ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu' };
   }
   if (!u.active) { logAcc_(u, 'login_fail', '', 'locked'); return { ok: false, error: 'Tài khoản đã bị khóa — liên hệ Phòng QLTS' }; }
+  cache.remove(fk);
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   var now = new Date(), exp = new Date(now.getTime() + SESSION_DAYS * 864e5);
   sheet_(SH_SESS).appendRow([token, u.username, now, exp]);
