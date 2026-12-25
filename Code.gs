@@ -3,7 +3,7 @@
  * --------------------------------------------------
  * Dữ liệu lưu vào Google Sheet "Home Web" (SHEET_ID bên dưới) — chạy được cả khi project Apps Script không gắn với Sheet.
  * 1) Extensions > Apps Script > dán toàn bộ file này vào Code.gs
- * 2) Sửa ADMIN_PASSWORD_INIT bên dưới, chạy hàm setup() một lần (cấp quyền khi Google hỏi)
+ * 2) Chạy hàm setup() một lần (cấp quyền khi Google hỏi); mật khẩu admin lần đầu được sinh ngẫu nhiên, xem ở Nhật ký thực thi
  * 3) Deploy > New deployment > Web app: Execute as = Me, Who has access = Anyone
  * 4) Copy link /exec dán vào API_URL trong index.html
  *
@@ -16,7 +16,6 @@
 
 var SHEET_ID = '1pU9gkyYcVsawNL8U0Ck2kvjwCp6wwWr9C7cMMxWSodM';   // Google Sheet "Home Web"
 var ADMIN_USERNAME = 'admin';
-var ADMIN_PASSWORD_INIT = 'DoiMatKhau@2026';   // ĐỔI trước khi chạy setup(), đăng nhập xong đổi lại trong trang
 var SESSION_DAYS = 180;
 
 var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage', SH_ACC = 'AccessLog';
@@ -37,8 +36,9 @@ function setup() {
   var us = ss_().getSheetByName(SH_USERS); if (us.getRange(1, 11).getValue() !== 'links') us.getRange(1, 11).setValue('links').setFontWeight('bold');
   if (us.getRange(1, 12).getValue() !== 'wa') us.getRange(1, 12).setValue('wa').setFontWeight('bold');
   if (!findUser_(ADMIN_USERNAME)) {
-    var salt = Utilities.getUuid();
-    sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, ADMIN_PASSWORD_INIT), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
+    var salt = Utilities.getUuid(), first = 'Nc' + Utilities.getUuid().replace(/-/g, '').slice(0, 14);
+    Logger.log('Mật khẩu admin lần đầu: ' + first);
+    sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, first), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
   }
   Logger.log('Đã cài đặt xong. Tài khoản: ' + ADMIN_USERNAME);
 }
@@ -60,6 +60,7 @@ function doPost(e) {
     DEV = String(b.dev || '').slice(0, 80);
 
     if (a === 'me') return json_({ ok: true, user: withUsage_(me) });
+    if (a === 'bkTick') return json_(bkRun_(''));   // sao lưu ngầm, không giữ khóa
     if (a === 'trackOpen') { lock.waitLock(10000); return json_(trackOpen_(me, b.app)); }
     if (a === 'logout') { deleteSession_(b.token); logAcc_(me, 'logout'); return json_({ ok: true }); }
     if (a === 'changePassword') { var cp = changePassword_(me, b); logAcc_(me, cp.ok ? 'password' : 'password_fail'); return json_(cp); }
@@ -81,9 +82,11 @@ function doPost(e) {
     }
 
     if (me.role !== 'admin') return json_({ ok: false, error: 'Chỉ admin được thao tác' });
+    if (a === 'bkStatus') return json_(bkStatus_());
+    if (a === 'bkNow') { logAcc_(me, 'backup', '', String(b.name || '')); var br = bkRun_(String(b.name || '')); return json_(br.busy ? { ok: false, error: 'Đang có lượt sao lưu khác chạy, thử lại sau vài phút' } : bkStatus_()); }
     lock.waitLock(30000);
     if (a === 'listUsers') return json_({ ok: true, users: allUsers_().map(pub_) });
-    if (a === 'saveUser') { var su = saveUser_(b.user); if (su.ok) logAcc_(me, 'saveUser', '', String(b.user && b.user.username || '')); return json_(su); }
+    if (a === 'saveUser') { var su = saveUser_(b.user, b.token); if (su.ok) logAcc_(me, 'saveUser', '', String(b.user && b.user.username || '')); return json_(su); }
     if (a === 'getToolAccounts') return json_({ ok: true, accounts: toolAccounts_() });
     if (a === 'saveToolAccounts') { var sa = saveToolAccounts_(b.accounts); if (sa.ok) logAcc_(me, 'saveToolAcc'); return json_(sa); }
     if (a === 'deleteUser') { var du = deleteUser_(me, b.username); if (du.ok) logAcc_(me, 'deleteUser', '', String(b.username || '')); return json_(du); }
@@ -156,6 +159,7 @@ function changePassword_(me, b) {
   var salt = Utilities.getUuid();
   var sh = sheet_(SH_USERS);
   sh.getRange(me._row, 2, 1, 2).setValues([[salt, hash_(salt, b.newPassword)]]);
+  endSessions_(me.username, b.token);
   return { ok: true };
 }
 
@@ -242,7 +246,7 @@ function canUse_(u, app) {
   if (u.role === 'admin' || u.apps === '*') return true;
   return String(u.apps || '').split(',').indexOf(app) > -1;
 }
-function saveUser_(x) {
+function saveUser_(x, tok) {
   var name = String(x.username || '').toLowerCase().trim();
   if (!/^[a-z0-9._-]{3,30}$/.test(name)) return { ok: false, error: 'Tên đăng nhập 3–30 ký tự: chữ thường, số, . _ -' };
   var apps = x.apps === '*' ? '*' : (x.apps || []).join(',');
@@ -260,6 +264,7 @@ function saveUser_(x) {
       if (String(x.password).length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
       var s2 = Utilities.getUuid();
       sh.getRange(u._row, 2, 1, 2).setValues([[s2, hash_(s2, x.password)]]);
+      endSessions_(name, tok);
     }
   }
   return { ok: true };
@@ -316,7 +321,12 @@ function importDone_(me, b) {
   logAcc_(me, 'import', '', (b.type || '') + ' · ' + (b.file || '') + ' · ' + (Number(b.rows) || 0));
   return { ok: true };
 }
-function width_(sh) { return Math.max(1, sh.getRange(1, 1, 1, sh.getMaxColumns()).getValues()[0].filter(String).length); }
+function width_(sh) { // số cột dữ liệu: tới ô trống đầu tiên của tiêu đề (ghi chú "Cập nhật" nằm sau một cột trống)
+  var h = sh.getRange(1, 1, 1, sh.getMaxColumns()).getValues()[0], n = h.length;
+  for (var i = h.length - 1; i >= 0; i--) if (/^Cập nhật: /.test(String(h[i]))) { n = i - 1; break; }
+  while (n > 1 && h[n - 1] === '') n--;
+  return Math.max(1, n);
+}
 function importLog_() {
   var sh = sheet_(SH_LOG), n = Math.min(sh.getLastRow() - 1, 100);
   if (n < 1) return [];
@@ -463,4 +473,83 @@ function waSend_(me, b) {
   });
   var bad = results.filter(function (x) { return !x.ok; });
   return { ok: !bad.length, results: results, error: bad.length ? bad[0].error : '' };
+}
+
+/* ===== SAO LƯU HẰNG TUẦN cho dữ liệu của tất cả tool (24/12/2026) =====
+   - Danh sách nguồn nằm ở tab "SaoLuu" của Sheet Home Web (không ghi ID vào mã công khai). Cột: Tool | ID Google Sheet | Bật | Lần cuối | Số tab | Số dòng | Kết quả | ID file sao lưu | Thử lại sau
+   - Mỗi tool có một file riêng "SAO LUU - <tool>"; mỗi tuần thêm một bộ tab "<tên tab> yyMMdd", giữ 6 tuần gần nhất
+   - Không dùng trình kích hoạt (khỏi xin thêm quyền Google): có người mở trang chủ thì máy chủ tự làm tool đến hạn, chạy ngầm */
+var SH_BK = 'SaoLuu', BK_COLS = ['Tool', 'ID Google Sheet', 'Bật', 'Lần cuối', 'Số tab', 'Số dòng', 'Kết quả', 'ID file sao lưu', 'Thử lại sau'];
+var BK_DAYS = 7, BK_KEEP = 6, BK_BUDGET = 200000; // tối đa ~3 phút mỗi lượt
+
+function bkSheet_() {
+  var sh = ensureSheet_(SH_BK, BK_COLS);
+  return sh;
+}
+function bkRows_() {
+  var sh = bkSheet_(), n = sh.getLastRow();
+  return n < 2 ? [] : sh.getRange(2, 1, n - 1, BK_COLS.length).getValues().map(function (r, i) {
+    return { row: i + 2, name: String(r[0]).trim(), id: String(r[1]).trim(), on: !(r[2] === false || /^(FALSE|KHÔNG|NO|0)$/i.test(String(r[2]))), last: r[3] ? new Date(r[3]).getTime() : 0, tabs: r[4], rows: r[5], res: String(r[6] || ''), file: String(r[7] || ''), retry: r[8] ? new Date(r[8]).getTime() : 0 };
+  }).filter(function (x) { return x.name && x.id; });
+}
+function bkStatus_() {
+  return { ok: true, days: BK_DAYS, keep: BK_KEEP, list: bkRows_().map(function (x) { return { name: x.name, on: x.on, last: x.last, tabs: x.tabs, rows: x.rows, res: x.res, url: x.file ? 'https://docs.google.com/spreadsheets/d/' + x.file + '/edit' : '' }; }) };
+}
+/** Sao lưu các tool đến hạn (hoặc một tool admin chọn). Gọi ngầm từ trang chủ, người dùng không phải chờ. */
+function bkRun_(only) {
+  var c = CacheService.getScriptCache(), t0 = Date.now(), done = [];
+  if (c.get('bk_run')) return { ok: true, busy: true };
+  var due = bkRows_().filter(function (x) { return only ? x.name === only : (x.on && t0 - x.last > BK_DAYS * 864e5 && x.retry < t0); })
+    .sort(function (a, b) { return a.last - b.last; });
+  if (!due.length) return { ok: true, done: done };
+  c.put('bk_run', '1', 420);
+  try {
+    for (var i = 0; i < due.length && Date.now() - t0 < BK_BUDGET; i++) {
+      var x = due[i], sh = bkSheet_();
+      sh.getRange(x.row, 9).setValue(new Date(Date.now() + 6 * 36e5)); // nếu lỗi hoặc hết giờ: 6 tiếng sau thử lại
+      SpreadsheetApp.flush();
+      try {
+        var r = bkOne_(x);
+        sh.getRange(x.row, 4, 1, 6).setValues([[new Date(), r.tabs, r.rows, 'OK', r.file, '']]);
+        done.push(x.name);
+      } catch (e) { sh.getRange(x.row, 7).setValue('LỖI: ' + String(e && e.message || e).slice(0, 180)); }
+    }
+  } finally { c.remove('bk_run'); }
+  return { ok: true, done: done, left: due.length - done.length };
+}
+function bkOne_(x) {
+  var src = SpreadsheetApp.openById(x.id), bk = null, tag = Utilities.formatDate(new Date(), 'America/Port-au-Prince', 'yyMMdd'), tabs = 0, total = 0;
+  if (x.file) { try { bk = SpreadsheetApp.openById(x.file); } catch (e) {} }
+  if (!bk) {
+    bk = SpreadsheetApp.create('SAO LUU - ' + x.name);
+    bkSheet_().getRange(x.row, 8).setValue(bk.getId());
+    bk.getSheets()[0].setName('LOG').appendRow(['Lúc', 'Nguồn', 'Số tab', 'Số dòng', 'Ghi chú']);
+  }
+  var log = bk.getSheetByName('LOG') || bk.insertSheet('LOG');
+  src.getSheets().forEach(function (s) {
+    if (/__tmp$|_DangNap$|_Moi$/.test(s.getName())) return; // bảng tạm khi đang nạp
+    var n = s.getLastRow(), w = s.getLastColumn(); if (n < 1 || w < 1) return;
+    var nm = s.getName().slice(0, 85) + ' ' + tag, old = bk.getSheetByName(nm);
+    var d = s.copyTo(bk);
+    if (old) bk.deleteSheet(old);
+    d.setName(nm).showSheet();
+    if (d.getFilter()) d.getFilter().remove();
+    if (d.getMaxRows() > n + 1) d.deleteRows(n + 2, d.getMaxRows() - n - 1);
+    if (d.getMaxColumns() > w) d.deleteColumns(w + 1, d.getMaxColumns() - w);
+    var fx = s.getRange(1, 1, n, w).getFormulas(), v = null; // công thức -> giá trị, vì file sao lưu không có các sheet liên quan
+    for (var j = 0; j < w; j++) for (var i = 0; i < n; i++) if (fx[i][j]) { v = v || s.getRange(1, 1, n, w).getValues(); d.getRange(1, j + 1, n, 1).setValues(v.map(function (r) { return [r[j]]; })); break; }
+    tabs++; total += n - 1;
+  });
+  if (!tabs) throw new Error('Nguồn không có dữ liệu');
+  SpreadsheetApp.flush();
+  log.appendRow([new Date(), src.getName(), tabs, total, 'OK']);
+  var t = {}; bk.getSheets().forEach(function (s) { var m = s.getName().match(/ (\d{6})$/); if (m) (t[m[1]] = t[m[1]] || []).push(s); });
+  Object.keys(t).sort().reverse().slice(BK_KEEP).forEach(function (k) { t[k].forEach(function (s) { bk.deleteSheet(s); }); });
+  return { tabs: tabs, rows: total, file: bk.getId() };
+}
+/* ===== Đổi mật khẩu / khóa / đổi quyền: mọi máy khác của người đó phải đăng nhập lại ===== */
+function endSessions_(username, except) {
+  var sh = sheet_(SH_SESS), v = sh.getDataRange().getValues(), c = CacheService.getScriptCache(), n = 0;
+  for (var i = v.length - 1; i >= 1; i--) if (String(v[i][1]).toLowerCase() === username && v[i][0] !== except) { c.removeAll(['s_' + v[i][0]]); sh.deleteRow(i + 1); n++; }
+  return n;
 }
