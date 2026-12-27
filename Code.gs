@@ -17,6 +17,13 @@
 var SHEET_ID = '1pU9gkyYcVsawNL8U0Ck2kvjwCp6wwWr9C7cMMxWSodM';   // Google Sheet "Home Web"
 var ADMIN_USERNAME = 'admin';
 var SESSION_DAYS = 180;
+var ADMIN_SESSION_HOURS = 12;        // phiên admin tự hết sau 12 giờ (lấy được mã phiên cũng không dùng lâu được)
+var MIN_PW = 8, MIN_PW_ADMIN = 12;   // độ dài mật khẩu tối thiểu
+var PW_ROUNDS = 1000;                // số vòng băm mật khẩu (làm chậm việc dò mật khẩu nếu lộ Sheet)
+var WA_DAILY_LIMIT = 60;             // mỗi người gửi tối đa 60 tin WhatsApp tự động/ngày
+// Loại dữ liệu import → các tool được đọc (người dùng chỉ đọc được dữ liệu của tool mình có quyền)
+var DATA_TOOLS = { import_summary: ['dauvao','phieu','anh','kho','ycxuat'], export: ['phieu','tram','ycxuat'], giao_dich_treo: ['treo'], stock_model: ['treo'], stock_trans: ['treo'], unsold: ['treo'],
+  timesheet: ['luong'], danh_sach_tram: ['tram','kiemke'], ke_hoach: ['tram'], ton_tien: ['kho','kd'], pending_tc: ['kd','pending'], transport: ['vanchuyen'] };
 
 var SH_USERS = 'Users', SH_SESS = 'Sessions', SH_LOG = 'ImportLog', SH_USAGE = 'Usage', SH_ACC = 'AccessLog';
 var ACC_COLS = ['time','user','name','action','app','detail','device'];
@@ -36,9 +43,9 @@ function setup() {
   var us = ss_().getSheetByName(SH_USERS); if (us.getRange(1, 11).getValue() !== 'links') us.getRange(1, 11).setValue('links').setFontWeight('bold');
   if (us.getRange(1, 12).getValue() !== 'wa') us.getRange(1, 12).setValue('wa').setFontWeight('bold');
   if (!findUser_(ADMIN_USERNAME)) {
-    var salt = Utilities.getUuid(), first = 'Nc' + Utilities.getUuid().replace(/-/g, '').slice(0, 14);
+    var salt = Utilities.getUuid(), first = 'Nc' + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
     Logger.log('Mật khẩu admin lần đầu: ' + first);
-    sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash_(salt, first), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
+    sheet_(SH_USERS).appendRow([ADMIN_USERNAME, salt, hash2_(salt, first), 'Quản trị viên', 'admin', '*', true, true, new Date(), '']);
   }
   Logger.log('Đã cài đặt xong. Tài khoản: ' + ADMIN_USERNAME);
 }
@@ -105,26 +112,55 @@ function doPost(e) {
 
 /* ---------------- Đăng nhập / phiên ---------------- */
 function login_(b) {
-  var u = findUser_(String(b.username || '').toLowerCase().trim());
+  var uname = String(b.username || '').toLowerCase().trim().slice(0, 40);
+  var u = findUser_(uname);
   DEV = String(b.dev || '').slice(0, 80);
-  // Sai 5 lần thì khóa đăng nhập tài khoản đó 15 phút
-  var cache = CacheService.getScriptCache(), fk = 'f_' + String(b.username || '').toLowerCase().trim().slice(0, 40), fails = Number(cache.get(fk) || 0);
-  if (fails >= 5) return { ok: false, error: 'Sai quá 5 lần, thử lại sau 15 phút' };
-  if (!u || hash_(u.salt, String(b.password || '')) !== u.hash) {
-    logAcc_({ username: String(b.username || '').toLowerCase().trim().slice(0, 40), name: '' }, 'login_fail');
-    cache.put(fk, String(fails + 1), 900);
+  // Khóa theo máy: một máy sai 5 lần thì máy đó chờ 15 phút (người khác gõ sai không khóa được máy của admin).
+  // Giới hạn chung: tài khoản bị thử sai quá 30 lần/15 phút từ mọi máy thì tạm khóa và báo admin.
+  var did = String(b.did || '').replace(/[^a-z0-9]/gi, '').slice(0, 32) || 'x';
+  var cache = CacheService.getScriptCache(), fk = 'f_' + uname + '_' + did, gk = 'g_' + uname;
+  var fails = Number(cache.get(fk) || 0), gfails = Number(cache.get(gk) || 0);
+  if (fails >= 5) return { ok: false, error: 'Máy này nhập sai quá 5 lần, thử lại sau 15 phút' };
+  if (gfails >= 30) return { ok: false, error: 'Tài khoản đang tạm khóa vì bị thử mật khẩu nhiều lần, thử lại sau 15 phút' };
+  if (!u || !checkPw_(u, String(b.password || ''))) {
+    logAcc_({ username: uname, name: '' }, 'login_fail', '', 'máy ' + did.slice(0, 8));
+    cache.put(fk, String(fails + 1), 900); cache.put(gk, String(gfails + 1), 900);
+    if (gfails + 1 === 30) alertAdmin_('NATCOM AssetHome: tài khoản "' + uname + '" bị thử sai mật khẩu 30 lần trong 15 phút, đã tạm khóa 15 phút.');
     Utilities.sleep(600);
     return { ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu' };
   }
   if (!u.active) { logAcc_(u, 'login_fail', '', 'locked'); return { ok: false, error: 'Tài khoản đã bị khóa — liên hệ Phòng QLTS' }; }
   cache.remove(fk);
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
-  var now = new Date(), exp = new Date(now.getTime() + SESSION_DAYS * 864e5);
+  var now = new Date(), exp = new Date(now.getTime() + (u.role === 'admin' ? ADMIN_SESSION_HOURS * 36e5 : SESSION_DAYS * 864e5));
   sheet_(SH_SESS).appendRow([token, u.username, now, exp]);
   sheet_(SH_USERS).getRange(u._row, USER_COLS.indexOf('lastLogin') + 1).setValue(now);
   cleanSessions_();
   logAcc_(u, 'login');
-  return { ok: true, token: token, user: withUsage_(u) };
+  var pu = withUsage_(u); pu.sessionExp = exp.getTime();
+  return { ok: true, token: token, user: pu };
+}
+/** Kiểm tra mật khẩu; mật khẩu kiểu cũ (băm 1 vòng) đúng thì tự nâng lên kiểu mới. */
+function checkPw_(u, pw) {
+  var h = String(u.hash || '');
+  if (h.indexOf('v2$') === 0) return hash2_(u.salt, pw) === h;
+  if (hash_(u.salt, pw) !== h) return false;
+  try { var salt = Utilities.getUuid(); sheet_(SH_USERS).getRange(u._row, 2, 1, 2).setValues([[salt, hash2_(salt, pw)]]); u.salt = salt; } catch (e) {}
+  return true;
+}
+function hash2_(salt, pw) {
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8);
+  for (var i = 1; i < PW_ROUNDS; i++) b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b);
+  return 'v2$' + Utilities.base64Encode(b);
+}
+function minPw_(role) { return role === 'admin' ? MIN_PW_ADMIN : MIN_PW; }
+/** Gửi cảnh báo WhatsApp cho admin (khi đã bật API Meta và admin đã lưu số của mình). */
+function alertAdmin_(text) {
+  try {
+    var c = CacheService.getScriptCache(); if (c.get('alert_sent')) return; c.put('alert_sent', '1', 900);
+    var a = findUser_(ADMIN_USERNAME); if (!a || !normPhone_(a.wa)) return;
+    waSend_(a, { to: [a.wa], text: text, system: true });
+  } catch (e) {}
 }
 function auth_(token) {
   if (!token) return null;
@@ -135,14 +171,17 @@ function auth_(token) {
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === token) {
         if (new Date(data[i][3]) < new Date()) return null;
-        username = data[i][1]; break;
+        username = data[i][1] + '|' + new Date(data[i][2]).getTime(); break;
       }
     }
     if (!username) return null;
     cache.put('s_' + token, username, 600);
   }
-  var u = findUser_(username);
-  return u && u.active ? u : null;
+  var parts = String(username).split('|'), created = Number(parts[1]) || 0;
+  var u = findUser_(parts[0]);
+  if (!u || !u.active) return null;
+  if (u.role === 'admin' && created && Date.now() - created > ADMIN_SESSION_HOURS * 36e5) { deleteSession_(token); return null; }
+  return u;
 }
 function deleteSession_(token) {
   CacheService.getScriptCache().remove('s_' + token);
@@ -150,15 +189,21 @@ function deleteSession_(token) {
   for (var i = data.length - 1; i >= 1; i--) if (data[i][0] === token) sh.deleteRow(i + 1);
 }
 function cleanSessions_() {
-  var sh = sheet_(SH_SESS), data = sh.getDataRange().getValues(), now = new Date();
-  for (var i = data.length - 1; i >= 1; i--) if (new Date(data[i][3]) < now) sh.deleteRow(i + 1);
+  var sh = sheet_(SH_SESS), data = sh.getDataRange().getValues(), now = new Date(), admins = {};
+  allUsers_().forEach(function (u) { if (u.role === 'admin') admins[u.username] = 1; });
+  for (var i = data.length - 1; i >= 1; i--) {
+    var old = admins[String(data[i][1]).toLowerCase()] && now - new Date(data[i][2]) > ADMIN_SESSION_HOURS * 36e5;
+    if (new Date(data[i][3]) < now || old) { CacheService.getScriptCache().remove('s_' + data[i][0]); sh.deleteRow(i + 1); }
+  }
 }
 function changePassword_(me, b) {
-  if (hash_(me.salt, String(b.oldPassword || '')) !== me.hash) return { ok: false, error: 'Mật khẩu hiện tại không đúng' };
-  if (String(b.newPassword || '').length < 6) return { ok: false, error: 'Mật khẩu mới cần ít nhất 6 ký tự' };
+  if (!checkPw_(me, String(b.oldPassword || ''))) return { ok: false, error: 'Mật khẩu hiện tại không đúng' };
+  var mp = minPw_(me.role), np = String(b.newPassword || '');
+  if (np.length < mp) return { ok: false, error: 'Mật khẩu mới cần ít nhất ' + mp + ' ký tự' };
+  if (me.role === 'admin' && !(/[a-z]/i.test(np) && /\d/.test(np))) return { ok: false, error: 'Mật khẩu admin cần có cả chữ và số' };
   var salt = Utilities.getUuid();
   var sh = sheet_(SH_USERS);
-  sh.getRange(me._row, 2, 1, 2).setValues([[salt, hash_(salt, b.newPassword)]]);
+  sh.getRange(me._row, 2, 1, 2).setValues([[salt, hash2_(salt, np)]]);
   endSessions_(me.username, b.token);
   return { ok: true };
 }
@@ -203,18 +248,24 @@ function saveToolAccounts_(acc) {
   PropertiesService.getScriptProperties().setProperty('TOOL_ACCOUNTS', JSON.stringify(clean));
   return { ok: true };
 }
+var PORTAL_ROLE_APPS = ['kho', 'phieu'];   // tool tự nhận quyền admin theo vai trò trang chủ → không cần gửi mật khẩu
 function toolCred_(me, app) {
   app = String(app || '');
   if (!canUse_(me, app)) return { ok: false, error: 'NO_ACCESS' };
+  if (me.role === 'admin' && PORTAL_ROLE_APPS.indexOf(app) > -1) return { ok: false, error: 'PORTAL_ROLE' };
   var list = toolAccounts_()[app] || [];
   if (!list.length) return { ok: false, error: 'NO_ACCOUNT' };
   var pick = links_(me)[app], acc = null;
   if (pick === 'none') return { ok: false, error: 'NO_ACCOUNT' };
-  list.forEach(function (x) { if (!acc && x.id === pick) acc = x; });
-  if (!acc && me.role === 'admin') list.forEach(function (x) { if (!acc && x.admin) acc = x; });
-  if (!acc) list.forEach(function (x) { if (!acc && !x.admin) acc = x; });
-  if (!acc) acc = list[0];
-  if (acc.admin && me.role !== 'admin' && pick !== acc.id) return { ok: false, error: 'NO_ACCOUNT' };
+  if (me.role === 'admin') {
+    list.forEach(function (x) { if (!acc && x.id === pick) acc = x; });
+    if (!acc) list.forEach(function (x) { if (!acc && x.admin) acc = x; });
+    if (!acc) acc = list[0];
+  } else {
+    // Người dùng thường: chỉ nhận tài khoản admin đã liên kết RIÊNG cho họ, không bao giờ nhận tài khoản admin của tool
+    list.forEach(function (x) { if (!acc && x.id === pick && !x.admin) acc = x; });
+    if (!acc) return { ok: false, error: 'NO_ACCOUNT' };
+  }
   return { ok: true, user: acc.user, pass: acc.pass, label: acc.label, name: me.name || me.username };
 }
 
@@ -253,17 +304,17 @@ function saveUser_(x, tok) {
   var role = x.role === 'admin' ? 'admin' : 'user';
   var sh = sheet_(SH_USERS), u = findUser_(name);
   if (!u) {
-    if (String(x.password || '').length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
+    if (String(x.password || '').length < minPw_(role)) return { ok: false, error: 'Mật khẩu cần ít nhất ' + minPw_(role) + ' ký tự' };
     var salt = Utilities.getUuid();
-    sh.appendRow([name, salt, hash_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {}), x.wa ? "'" + normPhone_(x.wa) : '']);
+    sh.appendRow([name, salt, hash2_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {}), x.wa ? "'" + normPhone_(x.wa) : '']);
   } else {
     sh.getRange(u._row, 4, 1, 5).setValues([[x.name || name, role, apps, !!x.canImport, x.active !== false]]);
     sh.getRange(u._row, 11).setValue(JSON.stringify(x.links || {}));
     if (x.wa != null) { if (sh.getRange(1, 12).getValue() !== 'wa') sh.getRange(1, 12).setValue('wa').setFontWeight('bold'); sh.getRange(u._row, 12).setValue(normPhone_(x.wa) ? "'" + normPhone_(x.wa) : ''); }
     if (x.password) {
-      if (String(x.password).length < 6) return { ok: false, error: 'Mật khẩu cần ít nhất 6 ký tự' };
+      if (String(x.password).length < minPw_(role)) return { ok: false, error: 'Mật khẩu cần ít nhất ' + minPw_(role) + ' ký tự' };
       var s2 = Utilities.getUuid();
-      sh.getRange(u._row, 2, 1, 2).setValues([[s2, hash_(s2, x.password)]]);
+      sh.getRange(u._row, 2, 1, 2).setValues([[s2, hash2_(s2, x.password)]]);
       endSessions_(name, tok);
     }
   }
@@ -283,6 +334,7 @@ function deleteUser_(me, username) {
 function dataSheetName_(type) { return 'DATA_' + String(type).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40); }
 function importChunk_(me, b) {
   if (!b.type || !b.header || !b.rows) return { ok: false, error: 'Thiếu dữ liệu gửi lên' };
+  if (!DATA_TOOLS[b.type]) return { ok: false, error: 'Loại file không hợp lệ' };
   var name = dataSheetName_(b.type);
   var ss = ss_(), sh = ss.getSheetByName(name);
   var width = b.header.length;
@@ -336,6 +388,8 @@ function importLog_() {
 }
 /** Các tool khác gọi action "getData" (kèm token) để lấy dữ liệu mới nhất của một loại file. */
 function getData_(me, b) {
+  var tools = DATA_TOOLS[String(b.type || '')] || [];
+  if (me.role !== 'admin' && !tools.some(function (a) { return canUse_(me, a); })) return { ok: false, error: 'Không có quyền xem dữ liệu này' };
   var sh = ss_().getSheetByName(dataSheetName_(b.type));
   if (!sh) return { ok: false, error: 'Chưa có dữ liệu loại ' + b.type };
   var w = width_(sh), n = sh.getLastRow();
@@ -461,6 +515,15 @@ function waSend_(me, b) {
   var to = (b.to || []).map(normPhone_).filter(function (p) { return p.length >= 8; }).slice(0, 30);
   var text = String(b.text || '').slice(0, 3500);
   if (!to.length || !text) return { ok: false, error: 'Thiếu người nhận hoặc nội dung' };
+  if (!b.system) {
+    // Chỉ gửi tự động tới số có trong danh bạ chung hoặc số WhatsApp đã lưu của người dùng trang chủ
+    var okNum = {}; contacts_().forEach(function (x) { okNum[x.phone] = 1; }); allUsers_().forEach(function (x) { var w = normPhone_(x.wa); if (w) okNum[w] = 1; });
+    var bad = to.filter(function (p) { return !okNum[p]; });
+    if (bad.length) return { ok: false, error: 'Số ngoài danh bạ không gửi tự động được: +' + bad.join(', +') + ' — hãy dùng "Mở WhatsApp" hoặc nhờ admin thêm vào danh bạ' };
+    var dk = 'wa_' + me.username + '_' + Utilities.formatDate(new Date(), 'America/Port-au-Prince', 'yyyyMMdd'), pr = PropertiesService.getScriptProperties(), used = Number(pr.getProperty(dk) || 0);
+    if (used + to.length > WA_DAILY_LIMIT) return { ok: false, error: 'Đã gửi ' + used + '/' + WA_DAILY_LIMIT + ' tin tự động hôm nay, mai gửi tiếp hoặc dùng "Mở WhatsApp"' };
+    pr.setProperty(dk, String(used + to.length));
+  }
   var results = to.map(function (p) {
     var body = c.template
       ? { messaging_product: 'whatsapp', to: p, type: 'template', template: { name: c.template, language: { code: c.tplLang || 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: text.replace(/\n+/g, ' · ').slice(0, 1000) }] }] } }
