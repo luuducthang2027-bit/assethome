@@ -16,7 +16,7 @@ function qlts_(token, app) {
       if (String(r[0]).toLowerCase() === name && !(r[7] === false || String(r[7]).toUpperCase() === 'FALSE')) u = { user: name, name: String(r[3] || name), role: String(r[4]), apps: String(r[5] || ''), canImport: r[6] === true || String(r[6]).toUpperCase() === 'TRUE' };
     });
     if (!u) return null;
-    c.put(k, JSON.stringify(u), 300);
+    c.put(k, JSON.stringify(u), 60);
   }
   return u.role === 'admin' || u.apps === '*' || u.apps.split(',').indexOf(app) >= 0 ? u : null;
 }
