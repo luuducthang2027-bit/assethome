@@ -14,7 +14,7 @@
     inbb: 'https://script.google.com/macros/s/AKfycbyVG-z8p3bqqdoG3ufeAPrIKelICYa9GFT2_hkDQ-3L1ZkZr1d0izeNovrmZBYFNuBG/exec'
   };
   var id = location.hash.replace('#', ''), url = Object.prototype.hasOwnProperty.call(U, id) ? U[id] : '', QL = window.QLTS;
-  var i = 0; function cur() { var l = null; try { l = localStorage.getItem('qlts_lang'); } catch (e) {} i = l === 'vi' ? 1 : l === 'ht' ? 2 : 0; } cur();
+  var i = 0; function cur() { var l = null; try { l = localStorage.getItem(id === 'dauvao' ? 'dauvao_lang' : 'qlts_lang'); } catch (e) {} i = l === 'vi' ? 1 : l === 'ht' ? 2 : 0; } cur();
   var T = {
     w: ['Opening…', 'Đang mở…', 'Ap louvri…'],
     e: ['Could not reach the server. Check the network and try again.', 'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.', 'Pa ka konekte ak sèvè a. Tcheke rezo a epi eseye ankò.'],

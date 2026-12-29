@@ -140,9 +140,9 @@ tbody tr:hover td:not(.gc){background:#f5f8ff}
 </main>
 
 <script>
-/* ===== Ngôn ngữ EN / VI / HT — dùng chung lựa chọn với trang chủ AssetHome (qlts_lang), mặc định EN.
+/* ===== Ngôn ngữ EN / VI / HT — mặc định EN, không lấy theo trang chủ; chỉ nhớ lựa chọn bấm ngay trong tool này (dauvao_lang).
    Từ điển: 'câu tiếng Việt': ['English', 'Kreyòl']. Thêm câu mới: gọi L('câu tiếng Việt') rồi thêm 1 dòng ở đây. ===== */
-var LANG=(function(){var l=null;try{l=localStorage.getItem('qlts_lang')}catch(e){}return l==='vi'||l==='ht'?l:'en'})();
+var LANG=(function(){var l=null;try{l=localStorage.getItem('dauvao_lang')}catch(e){}return l==='vi'||l==='ht'?l:'en'})();
 var DICT={
 'Tìm kiếm mã hàng dựa vào các mã hàng đã nhập của Natcom':['Item code search based on codes already received by Natcom','Chèche kòd machandiz dapre kòd Natcom deja resevwa yo'],
 'Đối chiếu tên, mã hàng với dữ liệu tổng nhập · giá, hợp đồng, ngày nhập':['Match item names and codes against goods received · price, contract, receipt date','Konpare non ak kòd machandiz yo ak done machandiz ki antre · pri, kontra, dat antre'],
@@ -256,7 +256,7 @@ function applyLang(){
   if($('res2').style.display!=='none')renderNames();
   if($('res3').style.display!=='none')renderCodes();
 }
-document.querySelectorAll('[data-lang]').forEach(function(b){b.onclick=function(){LANG=b.dataset.lang;try{localStorage.setItem('qlts_lang',LANG)}catch(e){}applyLang()}});
+document.querySelectorAll('[data-lang]').forEach(function(b){b.onclick=function(){LANG=b.dataset.lang;try{localStorage.setItem('dauvao_lang',LANG)}catch(e){}applyLang()}});
 
 function $(i){return document.getElementById(i)}
 function gs(fn){var a=[].slice.call(arguments,1);return new Promise(function(ok,err){google.script.run.withSuccessHandler(ok).withFailureHandler(err).goi(window.QS||'',fn,a)})}
