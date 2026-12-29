@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiểm tra đầu vào nhập kho</title>
+<title>Tìm kiếm mã hàng dựa vào các mã hàng đã nhập của Natcom</title>
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#1b2333;--mut:#6b7587;--line:#e3e7ee;--acc:#1f5eff;--acc2:#e9efff;--ok:#12805c;--okbg:#e4f5ee;--warn:#b25e09;--warnbg:#fff2e0;--bad:#c0362c;--badbg:#fdeceb;--grey:#f1f3f7}
 *{box-sizing:border-box}
@@ -70,7 +70,7 @@ tbody tr:hover td:not(.gc){background:#f5f8ff}
 <body>
 <header class="top">
   <div class="logo">📦</div>
-  <div><h1 data-i>Kiểm tra đầu vào nhập kho</h1><p data-i>Đối chiếu tên, mã hàng với dữ liệu tổng nhập · giá, hợp đồng, ngày nhập</p></div>
+  <div><h1 data-i>Tìm kiếm mã hàng dựa vào các mã hàng đã nhập của Natcom</h1><p data-i>Đối chiếu tên, mã hàng với dữ liệu tổng nhập · giá, hợp đồng, ngày nhập</p></div>
   <div class="sp"></div>
   <div class="chip warn" id="chip">Chưa có dữ liệu tổng nhập</div>
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button><button type="button" data-lang="ht">HT</button></div>
@@ -144,7 +144,7 @@ tbody tr:hover td:not(.gc){background:#f5f8ff}
    Từ điển: 'câu tiếng Việt': ['English', 'Kreyòl']. Thêm câu mới: gọi L('câu tiếng Việt') rồi thêm 1 dòng ở đây. ===== */
 var LANG=(function(){var l=null;try{l=localStorage.getItem('qlts_lang')}catch(e){}return l==='vi'||l==='ht'?l:'en'})();
 var DICT={
-'Kiểm tra đầu vào nhập kho':['New Shipment Item Code Check','Verifikasyon kòd machandiz nouvo lò'],
+'Tìm kiếm mã hàng dựa vào các mã hàng đã nhập của Natcom':['Item code search based on codes already received by Natcom','Chèche kòd machandiz dapre kòd Natcom deja resevwa yo'],
 'Đối chiếu tên, mã hàng với dữ liệu tổng nhập · giá, hợp đồng, ngày nhập':['Match item names and codes against goods received · price, contract, receipt date','Konpare non ak kòd machandiz yo ak done machandiz ki antre · pri, kontra, dat antre'],
 'Chưa có dữ liệu tổng nhập':['No goods received data yet','Poko gen done machandiz ki antre'],
 'Tổng nhập: {0} dòng · {1} · {2}':['Goods received: {0} rows · {1} · {2}','Machandiz ki antre: {0} liy · {1} · {2}'],
@@ -248,7 +248,7 @@ function say(id,fn){ST[id]=fn;$(id).innerHTML=fn()}
 function eMsg(e){return esc(L(String(e&&e.message||e)))}
 function sayErr(id,e,pre){say(id,function(){return '<span class="err">'+L(pre||'Lỗi: ')+eMsg(e)+'</span>'})}
 function applyLang(){
-  document.documentElement.lang=LANG;document.title=L('Kiểm tra đầu vào nhập kho');
+  document.documentElement.lang=LANG;document.title=L('Tìm kiếm mã hàng dựa vào các mã hàng đã nhập của Natcom');
   document.querySelectorAll('[data-i]').forEach(function(e){if(!e.dataset.i)e.dataset.i=e.textContent;e.textContent=L(e.dataset.i)});
   document.querySelectorAll('[data-p]').forEach(function(e){if(!e.dataset.p)e.dataset.p=e.placeholder;e.placeholder=L(e.dataset.p)});
   document.querySelectorAll('[data-lang]').forEach(function(b){var on=b.dataset.lang===LANG;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
