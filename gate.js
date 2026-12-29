@@ -1,5 +1,12 @@
 /* NATCOM · Cổng chặn dùng chung: tool nội bộ chỉ hiện số liệu cho người đã đăng nhập trang chủ AssetHome.
    Máy chủ của từng tool mới là nơi quyết định; file này chỉ gửi kèm phiên đăng nhập và hiện hướng dẫn. */
+(function () {   // một lần cho mỗi máy: bỏ lựa chọn VI đã nhớ để về mặc định tiếng Anh; sau đó bấm VI vẫn được nhớ như cũ (29/12/2026)
+  try {
+    if (localStorage.getItem('en_default_1')) return;
+    ['qlts_lang', 'dauvao_lang', 'tts_lang', 'tts_doclg', 'pxn_lang', 'ct_lang', 'nt-lang', 'tk_lang', 'ld_lang', 'ycx_lang', 'lang'].forEach(function (k) { if (/^"?vi"?$/.test(localStorage.getItem(k) || '')) localStorage.removeItem(k); });
+    localStorage.setItem('en_default_1', '1');
+  } catch (e) {}
+})();
 (function () {
   if (window.QLTS) return;
   function sess() { try { var s = JSON.parse(localStorage.getItem('qlts_session') || sessionStorage.getItem('qlts_session') || 'null'); return s && s.token ? s : null; } catch (e) { return null; } }

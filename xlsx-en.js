@@ -3,6 +3,13 @@
    Tool có từ điển riêng thì khai báo:  XLEN.dict(vi, en)  hoặc  XLEN.tr = function (s) { return ...; }
    Chỉ dịch khi dịch được trọn ô; ghi chú, tên người do người dùng nhập giữ nguyên.
    KHÔNG dịch file mẫu để điền rồi nạp lại (XLEN.skip). */
+(function () {   // một lần cho mỗi máy: bỏ lựa chọn VI đã nhớ để về mặc định tiếng Anh; sau đó bấm VI vẫn được nhớ như cũ (29/12/2026)
+  try {
+    if (localStorage.getItem('en_default_1')) return;
+    ['qlts_lang', 'dauvao_lang', 'tts_lang', 'tts_doclg', 'pxn_lang', 'ct_lang', 'nt-lang', 'tk_lang', 'ld_lang', 'ycx_lang', 'lang'].forEach(function (k) { if (/^"?vi"?$/.test(localStorage.getItem(k) || '')) localStorage.removeItem(k); });
+    localStorage.setItem('en_default_1', '1');
+  } catch (e) {}
+})();
 (function () {
   if (window.XLEN) return;
   var VN = /[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸáàãéèíìĩóòõúùũýÁÀÃÉÈÍÌĨÓÒÕÚÙŨÝ]/;
