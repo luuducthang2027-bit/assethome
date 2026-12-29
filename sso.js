@@ -44,8 +44,7 @@
   /* ---------- Cách tự đăng nhập của từng tool ---------- */
   var SEED = 'seed', FORM = 'form';
   var TOOLS = {
-    // Tài sản trạm: mật khẩu admin lưu sessionStorage 'tts_pw' khi khởi động
-    tram:    { type: SEED, has: function () { return !!sget('tts_pw'); }, seed: function (c) { sset('tts_pw', c.pass); } },
+    // Tài sản trạm (tram): nhận thẳng phiên và vai trò AssetHome, không có tài khoản riêng
     // Tồn kho chi nhánh: mật khẩu admin lưu sessionStorage 'nt-adm'
     kho:     { type: SEED, has: function () { return !!sget('nt-adm'); }, seed: function (c) { sset('nt-adm', c.pass); } },
     // BCCS: khoá admin = sha256(user:pass)

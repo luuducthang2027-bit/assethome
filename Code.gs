@@ -9,14 +9,14 @@
  *
  * Sheet được tạo tự động:
  *   Users      — tài khoản, mật khẩu (đã mã hoá SHA-256 + salt), quyền ứng dụng
- *   Sessions   — phiên đăng nhập (nhớ máy 180 ngày tới khi đăng xuất)
+ *   Sessions   — phiên đăng nhập (thành viên 7 ngày, admin 12 giờ)
  *   ImportLog  — lịch sử import
  *   DATA_<loại file> — dữ liệu mới nhất của từng loại file import (các tool đọc từ đây)
  */
 
 var SHEET_ID = '1pU9gkyYcVsawNL8U0Ck2kvjwCp6wwWr9C7cMMxWSodM';   // Google Sheet "Home Web"
 var ADMIN_USERNAME = 'admin';
-var SESSION_DAYS = 180;
+var SESSION_DAYS = 7;                 // thành viên đăng nhập lại mỗi 7 ngày
 var ADMIN_SESSION_HOURS = 12;        // phiên admin tự hết sau 12 giờ (lấy được mã phiên cũng không dùng lâu được)
 var MIN_PW = 8, MIN_PW_ADMIN = 12;   // độ dài mật khẩu tối thiểu
 var PW_ROUNDS = 1000;                // số vòng băm mật khẩu (làm chậm việc dò mật khẩu nếu lộ Sheet)
@@ -181,6 +181,7 @@ function auth_(token) {
   var u = findUser_(parts[0]);
   if (!u || !u.active) return null;
   if (u.role === 'admin' && created && Date.now() - created > ADMIN_SESSION_HOURS * 36e5) { deleteSession_(token); return null; }
+  if (u.role !== 'admin' && created && Date.now() - created > SESSION_DAYS * 864e5) { deleteSession_(token); return null; }
   return u;
 }
 function deleteSession_(token) {
@@ -192,7 +193,7 @@ function cleanSessions_() {
   var sh = sheet_(SH_SESS), data = sh.getDataRange().getValues(), now = new Date(), admins = {};
   allUsers_().forEach(function (u) { if (u.role === 'admin') admins[u.username] = 1; });
   for (var i = data.length - 1; i >= 1; i--) {
-    var old = admins[String(data[i][1]).toLowerCase()] && now - new Date(data[i][2]) > ADMIN_SESSION_HOURS * 36e5;
+    var old = admins[String(data[i][1]).toLowerCase()] && now - new Date(data[i][2]) > ADMIN_SESSION_HOURS * 36e5 || now - new Date(data[i][2]) > SESSION_DAYS * 864e5;
     if (new Date(data[i][3]) < now || old) { CacheService.getScriptCache().remove('s_' + data[i][0]); sh.deleteRow(i + 1); }
   }
 }

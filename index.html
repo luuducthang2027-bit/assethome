@@ -578,7 +578,9 @@ function demoApi(b){
    ===================================================================== */
 function loadSession(){ return store('qlts_session') || sstore('qlts_session'); }
 function saveSession(s, remember){ if(remember){ store('qlts_session',s); sstore('qlts_session',null);} else { sstore('qlts_session',s); store('qlts_session',null);} }
-function clearSession(){ store('qlts_session',null); sstore('qlts_session',null); session=null; }
+function clearSession(){ store('qlts_session',null); sstore('qlts_session',null); session=null; xoaSoLieuMay(); }
+/* Đăng xuất: xóa số liệu tool Tài sản trạm đã lưu trên máy này */
+function xoaSoLieuMay(){ try{ ['tts_keys','tts_owner','tts_ok','tts_bc','tts_api'].forEach(function(k){ localStorage.removeItem(k); }); sessionStorage.removeItem('tts_pw'); indexedDB.deleteDatabase('tts_natcom'); }catch(e){} }
 function isAdmin(){ return session && session.user.role==='admin'; }
 function canImport(){ return session && (isAdmin() || session.user.canImport); }
 function canUse(a){ if(!session) return false; var u=session.user; if(u.role==='admin'||u.apps==='*') return true; var list = Array.isArray(u.apps)?u.apps:String(u.apps||'').split(','); return list.indexOf(a.nhu||a.id)>-1; }
@@ -1344,7 +1346,7 @@ document.addEventListener('submit', function(e){
    TÀI KHOẢN LIÊN KẾT TOOL — đăng nhập 1 lần: người dùng trang chủ mở tool
    thì tool tự đăng nhập bằng tài khoản liên kết (file sso.js trong mỗi tool).
    ===================================================================== */
-var SSO_APPS = ['tram','kho','treo','luong','chitieu','thuchi','phieu','pending','anh','ycxuat','bienban'];
+var SSO_APPS = ['kho','treo','luong','chitieu','thuchi','phieu','pending','anh','ycxuat','bienban'];
 var TOOLACC = {}, toolAccDraft = null;
 function linksHtml(u){
   var links = u.links || {}, rows = SSO_APPS.filter(function(id){ return (TOOLACC[id]||[]).length; }).map(function(id){
@@ -1495,7 +1497,7 @@ function loadToolAcc(){
 }
 function paintToolAcc(){
   var d = toolAccDraft || {};
-  var hint = {tram:t('Mật khẩu admin của tool'),kho:t('Mật khẩu admin của tool'),anh:t('Mật khẩu admin của tool'),treo:t('Tài khoản admin BCCS'),bienban:t('Dùng tài khoản admin tạo trong app (tab Tài khoản)')};
+  var hint = {kho:t('Mật khẩu admin của tool'),anh:t('Mật khẩu admin của tool'),treo:t('Tài khoản admin BCCS'),bienban:t('Dùng tài khoản admin tạo trong app (tab Tài khoản)')};
   var html = SSO_APPS.map(function(id){
     var a = byId(id), list = d[id] || [];
     return '<div class="panel"><div class="panel-h"><b>'+esc(a?a.name:id)+'</b><button type="button" class="btn ghost sm" data-taadd="'+id+'">+ '+t('Thêm tài khoản')+'</button></div><div class="panel-b" style="display:flex;flex-direction:column;gap:10px">'+
