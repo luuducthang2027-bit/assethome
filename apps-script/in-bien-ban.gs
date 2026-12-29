@@ -44,6 +44,7 @@ function qlts_(token, app) {
     if (!u) return null;
     c.put(k, JSON.stringify(u), 300);
   }
+  if (app === 'inbb') return u;   // In biên bản: mọi tài khoản AssetHome đang hoạt động đều dùng được (29/12/2026)
   return u.role === 'admin' || u.apps === '*' || u.apps.split(',').indexOf(app) >= 0 ? u : null;
 }
 

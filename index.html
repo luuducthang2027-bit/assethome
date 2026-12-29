@@ -433,7 +433,7 @@ var APPS = [
   {id:'dauvao',   g:'kho', name:t('Tìm kiếm mã hàng dựa vào các mã hàng đã nhập của Natcom'), desc:t('Dò mã, tên, giá hàng nhập kho'),           url:GH+'assethome/app.html#dauvao'},
   {id:'phieu',    g:'kho', name:t('Kiểm tra phiếu xuất nhập'), desc:t('Đối chiếu phiếu vật lý, báo thiếu'),       url:GH+'phieuNatcom/'},
   {id:'ycxuat',   g:'kho', name:t('Tự tạo yêu cầu xuất và kiểm soát phiếu xuất ra trạm'), desc:t('Tạo YC xuất Dumez → CN, CN → trạm; đối chiếu phiếu với kế hoạch'), url:GH+'request/'},
-  {id:'inbb',     g:'kho', name:t('In biên bản bàn giao'), desc:t('Lập, in và lưu biên bản bàn giao hàng hóa'), url:GH+'assethome/app.html#inbb'},
+  {id:'inbb',     g:'kho', name:t('In biên bản bàn giao'), desc:t('Lập, in và lưu biên bản bàn giao hàng hóa'), url:GH+'assethome/app.html#inbb', moiNguoi:true},
   {id:'bienban',  g:'bc' , name:t('Báo cáo biên bản bàn giao'), desc:t('Tìm mã hàng: xuất cho ai, ngày nào, chi nhánh nào, bao nhiêu'), url:GH+'handover/'},
   {id:'bbtrung',  g:'bc' , nhu:'bienban', name:t('Biên bản bàn giao trùng lặp'), desc:t('Các biên bản bị lưu nhiều lần, gom vào một tab'), url:GH+'handover/#trung'},
   {id:'mattaisan',g:'bc',  name:t('Báo cáo mất tài sản trạm'), desc:t('Theo dõi tài sản trạm bị mất'),           url:'https://script.google.com/macros/s/AKfycbykSwBuP4jm4cEpSjr1XTElvB_RMgjwRxtV4d1CeEaR9KmrZxDjt_6ZeQlzWzSHO2cvBg/exec', adminOnly:true},
@@ -600,7 +600,8 @@ function clearSession(){ store('qlts_session',null); sstore('qlts_session',null)
 function xoaSoLieuMay(){ try{ ['tts_keys','tts_owner','tts_ok','tts_bc','tts_api'].forEach(function(k){ localStorage.removeItem(k); }); sessionStorage.removeItem('tts_pw'); indexedDB.deleteDatabase('tts_natcom'); }catch(e){} }
 function isAdmin(){ return session && session.user.role==='admin'; }
 function canImport(){ return session && (isAdmin() || session.user.canImport); }
-function canUse(a){ if(!session) return false; var u=session.user; if(u.role==='admin'||u.apps==='*') return true; var list = Array.isArray(u.apps)?u.apps:String(u.apps||'').split(','); return list.indexOf(a.nhu||a.id)>-1; }
+/* Tool đánh dấu moiNguoi (In biên bản) mở cho mọi tài khoản đã đăng nhập, không cần tích quyền */
+function canUse(a){ if(!session) return false; var u=session.user; if(a.moiNguoi||u.role==='admin'||u.apps==='*') return true; var list = Array.isArray(u.apps)?u.apps:String(u.apps||'').split(','); return list.indexOf(a.nhu||a.id)>-1; }
 /* Tool đánh dấu adminOnly (Lương Dumez, Chi tiêu chung) chỉ hiện khi đăng nhập admin */
 /* Mục 'nhu' là lối tắt vào một tab của tool khác, dùng chung quyền với tool đó */
 function appsGoc(){ return APPS.filter(function(a){ return !a.nhu; }); }
