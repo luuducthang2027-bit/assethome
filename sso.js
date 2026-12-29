@@ -55,9 +55,7 @@
     // Chi tiêu chung
     chitieu: { type: FORM, ready: function () { return visible($('#lgUser')) && $('#lgPass') && typeof window.doLogin === 'function'; },
                go: function (c) { setVal($('#lgUser'), c.user); setVal($('#lgPass'), c.pass); window.doLogin(); } },
-    // Sổ thu chi (form đăng nhập, không phải form đăng ký)
-    thuchi:  { type: FORM, ready: function () { return visible($('#aUser')) && $('#aPass') && !$('#aPass2') && $('#fAuth'); },
-               go: function (c) { setVal($('#aUser'), c.user); setVal($('#aPass'), c.pass); submitForm($('#fAuth')); } },
+    // Sổ thu chi: tự đăng nhập qua máy chủ của tool (ssoLogin), mật khẩu không đi qua trình duyệt → không điền form ở đây
     // Phiếu xuất nhập
     // (mở cho khách xem không cần đăng nhập → SSO mở form đăng nhập rồi điền)
     phieu:   { type: FORM, already: function () { return !!sget('pxn_token'); },
