@@ -148,4 +148,5 @@ run('b1','l1','d1',async log=>{
  rows.forEach((x,i)=>{const r=6+i;cl.forEach((c,j)=>p2.getCell(r,3+j).value=x[c]);p2.getCell(r,2).value=F('I'+r);p2.getCell(r,8).value=F('K'+r);p2.getCell(r,9).value=F(`VLOOKUP(D${r},'Loai HHKD'!C:R,16,0)`);p2.getCell(r,10).value=F(`VLOOKUP(D${r},'PL4B_tồn kho HHKD'!C:L,10,0)`);p2.getCell(r,11).value=F(`J${r}*G${r}`);ap(p2,r,st2,1)});
  p2.getCell('H4').value=F(`SUM(H6:H${5+rows.length})`);log('PL2: '+rows.length+' dòng. Kiểm tra PL1 cột F, G (SUMIF PL2) phủ hết các dòng này.');
  await save(wb,'BM01_T'+$('nd').value.slice(3,5)+'_'+$('nd').value.slice(6)+'.xlsx','d1');log('Xong. Mở file: ô kiểm tra AC, AD của PL4B phải bằng 0, 1so sánh đối chiếu đầu kỳ.')});
-</script><script src="/assethome/sso.js" data-app="kd"></script></body></html>
+</script><script src="/assethome/dl-glow.js" defer></script>
+<script src="/assethome/sso.js" data-app="kd"></script></body></html>

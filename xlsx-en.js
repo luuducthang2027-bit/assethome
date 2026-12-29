@@ -135,4 +135,6 @@
     dict: function (vi, e) { for (var k in vi) if (typeof vi[k] === 'string' && typeof e[k] === 'string' && vi[k] && !/\{/.test(vi[k])) { var q = vi[k].trim().toLowerCase(); if (!(q in D)) D[q] = e[k]; } },
     tri: function (T, a, b) { for (var k in T) if (T[k] && typeof T[k][a] === 'string' && typeof T[k][b] === 'string') { var q = T[k][a].trim().toLowerCase(); if (!(q in D)) D[q] = T[k][b]; } } };
   watch('XLSX', patchX); watch('ExcelJS', patchE);
+  // nút tải về sáng nhẹ (dl-glow.js nằm cạnh file này)
+  try { var g = document.createElement('script'); g.src = (document.currentScript ? document.currentScript.src : '/assethome/xlsx-en.js').replace(/xlsx-en\.js.*/, 'dl-glow.js'); document.documentElement.appendChild(g); } catch (e) {}
 })();
