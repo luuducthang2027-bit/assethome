@@ -1418,11 +1418,12 @@ function fetchAccess(root){
   }).catch(function(e){ if(list){ list.style.opacity=''; list.innerHTML='<p style="padding:16px;margin:0;color:var(--err);font-size:13px">'+esc(e.message)+'</p>'; } });
 }
 function accCsv(){
+  var t=function(s){ return Object.prototype.hasOwnProperty.call(EN,s)?EN[s]:s; };   // file tải về luôn tiếng Anh
   var head=[t('Thời gian'),t('Người dùng'),t('Họ tên'),t('Thao tác'),t('Ứng dụng'),t('Chi tiết'),t('Thiết bị')];
   var lines=[head].concat(accRows.map(function(x){ var a=byId(x.app); return [fmtTime(x.time),x.user,x.name,t(ACT_LABEL[x.act]||x.act),a?a.name:(x.app||''),x.detail||'',x.dev||'']; }))
     .map(function(r){ return r.map(function(v){ v=String(v==null?'':v); return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(','); }).join('\r\n');
   var b=new Blob(['﻿'+lines],{type:'text/csv;charset=utf-8'}), u=URL.createObjectURL(b), l=document.createElement('a');
-  l.href=u; l.download='nhat_ky_truy_cap_'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },1000);
+  l.href=u; l.download='access_log_'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },1000);
 }
 /* =====================================================================
    WHATSAPP — danh bạ chung + cách gửi (dùng cho nút nhắn tin ở mọi tool, file wa.js)
