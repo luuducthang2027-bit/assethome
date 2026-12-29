@@ -42,15 +42,14 @@
   }
 
   /* ---------- Cách tự đăng nhập của từng tool ---------- */
-  var SEED = 'seed', FORM = 'form';
+  var SEED = 'seed', FORM = 'form', HOOK = 'hook';   // HOOK: tool tự đăng nhập qua máy chủ của nó bằng phiên trang chủ (window.qltsSSO) — không mật khẩu
   var TOOLS = {
     // Tài sản trạm (tram): nhận thẳng phiên và vai trò AssetHome, không có tài khoản riêng
     // Tồn kho chi nhánh: đã bỏ mật khẩu admin riêng; tool tự nhận vai trò admin từ phiên AssetHome (máy chủ kiểm tra), không cần cấp tài khoản liên kết
     // BCCS: khoá admin = sha256(user:pass)
     treo:    { type: SEED, has: function () { return !!sget('gdt_adm'); }, seed: async function (c) { sset('gdt_adm', await sha256hex(c.user + ':' + c.pass)); } },
     // Lương Dumez
-    luong:   { type: FORM, ready: function () { return visible($('#lgUser')) && $('#lgPass'); },
-               go: function (c) { setVal($('#lgUser'), c.user); setVal($('#lgPass'), c.pass); window.doLogin(); } },
+    luong:   { type: HOOK, ready: function () { return visible($('#lgUser')) && typeof window.qltsSSO === 'function'; } },
     // Chi tiêu chung
     chitieu: { type: FORM, ready: function () { return visible($('#lgUser')) && $('#lgPass') && typeof window.doLogin === 'function'; },
                go: function (c) { setVal($('#lgUser'), c.user); setVal($('#lgPass'), c.pass); window.doLogin(); } },
@@ -96,6 +95,14 @@
     var flag = 'natsso_' + APP;
     if (sget(flag)) return;                            // đã thử trong tab này (tránh vòng lặp khi người dùng tự đăng xuất)
     if (cfg.type === SEED && cfg.has()) return;
+    if (cfg.type === HOOK) {
+      if (cfg.already && cfg.already()) return;
+      if (!(await waitFor(cfg.ready, 9000))) return;
+      sset(flag, '1');
+      try { await window.qltsSSO(ps.token); badge('NATCOM · ' + ((ps.user && (ps.user.name || ps.user.username)) || '')); }
+      catch (e) { badge('NATCOM: ' + (e && e.message === 'SSO' ? 'no access' : 'sign-in failed'), false); }
+      return;
+    }
     if (cfg.type === FORM) {
       if (cfg.already && cfg.already()) return;
       var ok = await waitFor(cfg.ready, 9000);
