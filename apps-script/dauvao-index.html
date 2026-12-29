@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra đầu vào nhập kho</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1b2333;--mut:#6b7587;--line:#e3e7ee;--acc:#1f5eff;--acc2:#e9efff;--ok:#12805c;--okbg:#e4f5ee;--warn:#b25e09;--warnbg:#fff2e0;--bad:#c0362c;--badbg:#fdeceb;--grey:#f1f3f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Roboto,Arial,Helvetica,sans-serif}
+.top{display:flex;align-items:center;gap:14px;padding:16px 24px;background:linear-gradient(135deg,#17306e,#1f5eff);color:#fff;flex-wrap:wrap}
+.logo{width:42px;height:42px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:22px}
+.top h1{margin:0;font-size:19px;letter-spacing:.2px}.top p{margin:0;font-size:12.5px;opacity:.85}
+.top .sp{flex:1}
+.lang{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:8px;overflow:hidden;flex:none}
+.lang button{height:36px;min-width:44px;border:0;background:transparent;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.lang button+button{border-left:1px solid rgba(255,255,255,.45)}.lang button.on{background:#fff;color:#17306e}
+.chip{font-size:12.5px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)}
+.chip.ok{background:#d7f3e7;color:#0b5d42;border-color:#aee6cd}.chip.warn{background:#ffe9c9;color:#8a4a06;border-color:#f6cf98}
+.tabs{display:flex;gap:4px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;z-index:5}
+.tabs button{background:none;border:0;padding:13px 16px;font-size:14px;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;font-weight:600;white-space:nowrap}
+.tabs button.on{color:var(--acc);border-color:var(--acc)}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,30,60,.04)}
+.card h2{margin:0 0 2px;font-size:15px}.card .d{margin:0 0 12px;color:var(--mut);font-size:13px}
+.tag{font-size:11px;border-radius:99px;padding:2px 9px;margin-left:8px;font-weight:600;vertical-align:1px}
+.t-save{background:var(--okbg);color:var(--ok)}.t-no{background:var(--grey);color:var(--mut)}
+.dz{display:flex;align-items:center;gap:14px;border:2px dashed #c6cedd;border-radius:12px;padding:16px 18px;cursor:pointer;background:#fafbfd;transition:.15s}
+.dz:hover,.dz.on{border-color:var(--acc);background:var(--acc2)}
+.dz input{display:none}.dz .ic{width:40px;height:40px;border-radius:10px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-size:20px;flex:none}
+.dz b{display:block}.dz span{color:var(--mut);font-size:12.5px;word-break:break-all}
+.opts{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin-top:14px}
+.opts label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.opts select,.opts input[type=number],.search{padding:7px 10px;border:1px solid #cfd5e2;border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+.opts input[type=range]{width:190px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 18px;font-size:14px;cursor:pointer;font-weight:600}
+.btn.sec{background:var(--acc2);color:var(--acc)}.btn:disabled{opacity:.4;cursor:default}
+.st{margin-top:10px;font-size:13px;min-height:20px}.ok{color:var(--ok)}.err{color:var(--bad)}.mut{color:var(--mut)}
+progress{width:100%;height:8px;margin-top:10px;accent-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:84px;overflow:auto}
+.chips span{background:var(--acc2);color:var(--acc);border-radius:99px;padding:2px 10px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.sc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sc b{display:block;font-size:24px;line-height:1.2}.sc span{color:var(--mut);font-size:12.5px}
+.sc.g b{color:var(--ok)}.sc.w b{color:var(--warn)}.sc.a b{color:var(--acc)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.bar .sp{flex:1}
+.search{width:260px}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;font-size:13px;padding:0 4px}
+.tw{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:62vh}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:900px;font-size:13.5px}
+th{background:#1f2a44;color:#fff;text-align:left;padding:10px 12px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.g td{border-top:2px solid #b9c2d3}
+td.gc{background:#f7f9fd;font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.price{font-weight:700;color:#0d3b9e}
+tbody tr:hover td:not(.gc){background:#f5f8ff}
+.pill{display:inline-block;min-width:44px;text-align:center;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700}
+.hi{background:var(--okbg);color:var(--ok)}.mid{background:var(--warnbg);color:var(--warn)}.lo{background:var(--grey);color:var(--mut)}
+.nf{background:var(--badbg);color:var(--bad);font-weight:600}
+.sub{font-size:12px;color:var(--mut)}
+.empty{padding:44px;text-align:center;color:var(--mut)}
+@media(max-width:700px){main{padding:14px 12px 40px}.top,.tabs{padding-left:12px;padding-right:12px}.search{width:100%}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="logo">📦</div>
+  <div><h1 data-i>Kiểm tra đầu vào nhập kho</h1><p data-i>Đối chiếu tên, mã hàng với dữ liệu tổng nhập · giá, hợp đồng, ngày nhập</p></div>
+  <div class="sp"></div>
+  <div class="chip warn" id="chip">Chưa có dữ liệu tổng nhập</div>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button><button type="button" data-lang="ht">HT</button></div>
+</header>
+<nav class="tabs">
+  <button data-t="p1" id="tabTN" hidden data-i>Dữ liệu tổng nhập (admin)</button>
+  <button class="on" data-t="p2" data-i>Tìm theo tên</button>
+  <button data-t="p3" data-i>Tìm theo mã (định lượng)</button>
+</nav>
+<main>
+
+<section class="panel" id="p1" hidden>
+  <div class="card">
+    <h2><span data-i>File tổng nhập</span> <span class="tag t-save" data-i>tự lưu vào Google Sheet</span></h2>
+    <p class="d" data-i>Import_Summary (.xls, .xlsx). Chọn file là lưu luôn vào tab TongNhap và thay dữ liệu cũ. Làm một lần, các bước sau dùng lại dữ liệu này.</p>
+    <label class="dz" id="z1"><input type="file" id="f1" accept=".xls,.xlsx,.csv"><div class="ic">⬆</div><div><b data-i>Chọn file tổng nhập hoặc kéo thả vào đây</b><span id="n1" data-i>Chưa chọn file</span></div></label>
+    <progress id="pg" value="0" max="1" style="display:none"></progress>
+    <div class="st" id="s1"></div>
+  </div>
+</section>
+
+<section class="panel on" id="p2">
+  <div class="card">
+    <h2><span data-i>File summary cost</span> <span class="tag t-no" data-i>không lưu</span></h2>
+    <p class="d" data-i>Lấy cột “Product name”, chỉ các ô trắng (bỏ ô bôi màu), tìm tương đối trong tổng nhập đã lưu.</p>
+    <label class="dz" id="z2"><input type="file" id="f2" accept=".xlsx"><div class="ic">⬆</div><div><b data-i>Chọn file summary cost hoặc kéo thả vào đây</b><span id="n2" data-i>Chưa chọn file (.xlsx)</span></div></label>
+    <div class="st" id="s2"></div><div class="chips" id="names"></div>
+    <div class="opts">
+      <label><span><span data-i>Độ khớp tối thiểu:</span> <b id="thv">50%</b></span><input type="range" id="th" min="20" max="100" step="5" value="50" oninput="document.getElementById('thv').textContent=this.value+'%'"></label>
+      <label><span data-i>Tối đa số mã mỗi tên</span><input type="number" id="mx" value="10" min="1" max="50" style="width:90px"></label>
+      <label><span data-i>Giá đề xuất 1 sản phẩm</span><select id="rule"><option value="last" data-i>Lần nhập gần nhất</option><option value="min" data-i>Thấp nhất</option><option value="max" data-i>Cao nhất</option><option value="avg" data-i>Trung bình</option></select></label>
+      <button class="btn" id="go2" disabled onclick="runNames()" data-i>Tìm theo tên</button>
+    </div>
+  </div>
+  <div id="res2" style="display:none">
+    <div class="stats" id="st2"></div>
+    <div class="bar">
+      <input class="search" id="q2" data-p placeholder="Lọc kết quả theo tên, mã…" oninput="renderNames()">
+      <label class="sub"><input type="checkbox" id="nf2" onchange="renderNames()"> <span data-i>Chỉ tên chưa tìm thấy</span></label>
+      <button class="link" onclick="setAll(true)" data-i>Chọn hết</button><button class="link" onclick="setAll(false)" data-i>Bỏ hết</button>
+      <span class="sp"></span>
+      <button class="btn" id="dl2" onclick="dlNames()" data-i>⬇ Tải file Excel (các dòng đã tick)</button>
+    </div>
+    <div class="tw" id="tb2"></div>
+  </div>
+</section>
+
+<section class="panel" id="p3">
+  <div class="card">
+    <h2><span data-i>File định lượng</span> <span class="tag t-no" data-i>không lưu</span></h2>
+    <p class="d" data-i>Lấy mã hàng ở cột B, tìm đúng mã trong tổng nhập, trả giá, số hợp đồng, ngày nhập của từng lần nhập. Chọn file là chạy luôn.</p>
+    <label class="dz" id="z3"><input type="file" id="f3" accept=".xls,.xlsx"><div class="ic">⬆</div><div><b data-i>Chọn file định lượng hoặc kéo thả vào đây</b><span id="n3" data-i>Chưa chọn file</span></div></label>
+    <div class="opts"><label><span data-i>Tối đa số dòng nhập mỗi mã (0 = tất cả)</span><input type="number" id="ml" value="20" min="0" max="500" style="width:110px"></label></div>
+    <div class="st" id="s3"></div>
+  </div>
+  <div id="res3" style="display:none">
+    <div class="stats" id="st3"></div>
+    <div class="bar">
+      <input class="search" id="q3" data-p placeholder="Lọc theo mã, tên, hợp đồng…" oninput="renderCodes()">
+      <label class="sub"><input type="checkbox" id="nf3" onchange="renderCodes()"> <span data-i>Chỉ mã không có trong tổng nhập</span></label>
+      <span class="sp"></span>
+      <button class="btn" id="dl3" onclick="dlCodes()" data-i>⬇ Tải file Excel</button>
+    </div>
+    <div class="tw" id="tb3"></div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ===== Ngôn ngữ EN / VI / HT — dùng chung lựa chọn với trang chủ AssetHome (qlts_lang), mặc định EN.
+   Từ điển: 'câu tiếng Việt': ['English', 'Kreyòl']. Thêm câu mới: gọi L('câu tiếng Việt') rồi thêm 1 dòng ở đây. ===== */
+var LANG=(function(){var l=null;try{l=localStorage.getItem('qlts_lang')}catch(e){}return l==='vi'||l==='ht'?l:'en'})();
+var DICT={
+'Kiểm tra đầu vào nhập kho':['New Shipment Item Code Check','Verifikasyon kòd machandiz nouvo lò'],
+'Đối chiếu tên, mã hàng với dữ liệu tổng nhập · giá, hợp đồng, ngày nhập':['Match item names and codes against goods received · price, contract, receipt date','Konpare non ak kòd machandiz yo ak done machandiz ki antre · pri, kontra, dat antre'],
+'Chưa có dữ liệu tổng nhập':['No goods received data yet','Poko gen done machandiz ki antre'],
+'Tổng nhập: {0} dòng · {1} · {2}':['Goods received: {0} rows · {1} · {2}','Machandiz ki antre: {0} liy · {1} · {2}'],
+'Dữ liệu tổng nhập (admin)':['Goods received data (admin)','Done machandiz ki antre (admin)'],
+'Tìm theo mã (định lượng)':['Search by code (quantity file)','Chèche pa kòd (fichye kantite)'],
+'File tổng nhập':['Goods received file','Fichye machandiz ki antre'],
+'tự lưu vào Google Sheet':['saved to Google Sheet automatically','anrejistre otomatikman nan Google Sheet'],
+'không lưu':['not saved','pa anrejistre'],
+'Import_Summary (.xls, .xlsx). Chọn file là lưu luôn vào tab TongNhap và thay dữ liệu cũ. Làm một lần, các bước sau dùng lại dữ liệu này.':['Import_Summary (.xls, .xlsx). Choosing a file saves it straight to the TongNhap tab and replaces the old data. Do this once; the next steps reuse this data.','Import_Summary (.xls, .xlsx). Lè w chwazi yon fichye, li anrejistre touswit nan tab TongNhap epi li ranplase ansyen done yo. Fè sa yon sèl fwa; lòt etap yo ap sèvi ak menm done yo.'],
+'Chọn file tổng nhập hoặc kéo thả vào đây':['Choose the goods received file or drop it here','Chwazi fichye machandiz ki antre a oswa depoze l isit la'],
+'Chưa chọn file':['No file chosen','Pa gen fichye chwazi'],
+'Chưa chọn file (.xlsx)':['No file chosen (.xlsx)','Pa gen fichye chwazi (.xlsx)'],
+'File summary cost':['Summary cost file','Fichye summary cost'],
+'Lấy cột “Product name”, chỉ các ô trắng (bỏ ô bôi màu), tìm tương đối trong tổng nhập đã lưu.':['Reads the “Product name” column, white cells only (coloured cells are skipped), and finds close matches in the saved goods received data.','Li pran kolòn “Product name”, sèlman selil blan yo (li sote selil ki gen koulè), epi li chèche non ki sanble nan done machandiz ki antre ki anrejistre yo.'],
+'Chọn file summary cost hoặc kéo thả vào đây':['Choose the summary cost file or drop it here','Chwazi fichye summary cost la oswa depoze l isit la'],
+'Độ khớp tối thiểu:':['Minimum match:','Resanblans minimòm:'],
+'Tối đa số mã mỗi tên':['Max codes per name','Maksimòm kòd pou chak non'],
+'Giá đề xuất 1 sản phẩm':['Suggested unit price','Pri inite pwopoze'],
+'Lần nhập gần nhất':['Latest receipt','Dènye antre'],
+'Thấp nhất':['Lowest','Pi ba'],
+'Cao nhất':['Highest','Pi wo'],
+'Trung bình':['Average','Mwayèn'],
+'Tìm theo tên':['Search by name','Chèche pa non'],
+'Lọc kết quả theo tên, mã…':['Filter by name, code…','Filtre pa non, kòd…'],
+'Chỉ tên chưa tìm thấy':['Only names not found','Sèlman non ki pa jwenn'],
+'Chọn hết':['Select all','Chwazi tout'],
+'Bỏ hết':['Clear all','Retire tout'],
+'⬇ Tải file Excel (các dòng đã tick)':['⬇ Download Excel (ticked rows)','⬇ Telechaje Excel (liy ki koche yo)'],
+'File định lượng':['Quantity file','Fichye kantite'],
+'Lấy mã hàng ở cột B, tìm đúng mã trong tổng nhập, trả giá, số hợp đồng, ngày nhập của từng lần nhập. Chọn file là chạy luôn.':['Reads item codes from column B, finds the exact code in goods received, and returns the price, contract number and date of each receipt. It runs as soon as you choose a file.','Li pran kòd machandiz nan kolòn B, li chèche menm kòd la egzakteman nan machandiz ki antre, epi li bay pri, nimewo kontra ak dat chak antre. Li kòmanse depi w chwazi yon fichye.'],
+'Chọn file định lượng hoặc kéo thả vào đây':['Choose the quantity file or drop it here','Chwazi fichye kantite a oswa depoze l isit la'],
+'Tối đa số dòng nhập mỗi mã (0 = tất cả)':['Max receipt rows per code (0 = all)','Maksimòm liy antre pou chak kòd (0 = tout)'],
+'Lọc theo mã, tên, hợp đồng…':['Filter by code, name, contract…','Filtre pa kòd, non, kontra…'],
+'Chỉ mã không có trong tổng nhập':['Only codes not in goods received','Sèlman kòd ki pa nan machandiz ki antre'],
+'⬇ Tải file Excel':['⬇ Download Excel','⬇ Telechaje Excel'],
+'Đang đọc file…':['Reading file…','Ap li fichye a…'],
+'Đang đọc…':['Reading…','Ap li…'],
+'Đang lưu vào Sheet… {0}/{1}':['Saving to Sheet… {0}/{1}','Ap anrejistre nan Sheet… {0}/{1}'],
+'✔ Đã lưu {0} dòng vào tab TongNhap.':['✔ Saved {0} rows to the TongNhap tab.','✔ {0} liy anrejistre nan tab TongNhap.'],
+'Mở tab Tìm theo tên hoặc Tìm theo mã để dùng.':['Open Search by name or Search by code to use it.','Louvri Chèche pa non oswa Chèche pa kòd pou sèvi ak li.'],
+'Lỗi: ':['Error: ','Erè: '],
+'Không thấy dòng dữ liệu nào (cần cột Equipment name).':['No data rows found (an Equipment name column is required).','Pa jwenn okenn liy done (fòk gen kolòn Equipment name).'],
+'Không thấy ô nào ghi “Product name”.':['No “Product name” cell found.','Pa jwenn okenn selil ki ekri “Product name”.'],
+'Không thấy mã hàng nào ở cột B.':['No item codes found in column B.','Pa jwenn okenn kòd machandiz nan kolòn B.'],
+'Chưa có dữ liệu tổng nhập. Admin cần import file tổng nhập trước.':['No goods received data yet. The admin must import the goods received file first.','Poko gen done machandiz ki antre. Admin nan dwe enpòte fichye machandiz ki antre a anvan.'],
+'Chỉ admin được import dữ liệu tổng nhập.':['Only the admin can import goods received data.','Se sèlman admin nan ki ka enpòte done machandiz ki antre.'],
+'Hết phiên. Mở lại tool từ trang chủ AssetHome.':['Session ended. Open the tool again from AssetHome.','Sesyon an fini. Louvri zouti a ankò sou AssetHome.'],
+'Lệnh không hợp lệ':['Invalid request','Demann pa valab'],
+'✔ Có {0} tên cần tìm':['✔ {0} names to search','✔ {0} non pou chèche'],
+'· bỏ {0} ô tô màu':['· {0} coloured cells skipped','· {0} selil ki gen koulè sote'],
+', {0} tên trùng':[', {0} duplicate names',', {0} non ki repete'],
+'Đang tìm… (có thể mất vài chục giây)':['Searching… (this can take up to a minute)','Ap chèche… (sa ka pran jiska yon minit)'],
+'✔ Xong.':['✔ Done.','✔ Fini.'],
+'Bỏ tick dòng sai rồi tải Excel.':['Untick wrong rows, then download the Excel file.','Dekoche liy ki pa bon yo, epi telechaje Excel la.'],
+'Kết quả cũng được ghi vào tab {0}.':['The results are also written to the {0} tab.','Rezilta yo ekri tou nan tab {0}.'],
+'Không ghi được tab {0}: ':['Could not write to the {0} tab: ','Pa t ka ekri nan tab {0}: '],
+'Tên cần tìm':['Names to search','Non pou chèche'],
+'Mã tìm được':['Codes found','Kòd ki jwenn'],
+'Tên không có kết quả':['Names without results','Non san rezilta'],
+'Dòng đã chọn':['Rows selected','Liy chwazi'],
+'STT':['No.','Nº'],
+'Tên trong HĐ':['Name in contract','Non nan kontra'],
+'Mã hàng':['Item code','Kòd machandiz'],
+'Tên tìm được':['Name found','Non ki jwenn'],
+'Giá đề xuất 1 SP':['Suggested unit price','Pri inite pwopoze'],
+'Độ khớp':['Match','Resanblans'],
+'Giá thấp – cao':['Low – high price','Pri ba – wo'],
+'Số lần nhập':['Receipts','Kantite antre'],
+'Gần nhất':['Latest','Dènye'],
+'Lấy':['Use','Pran'],
+'{0} mã khớp':['{0} matching codes','{0} kòd ki koresponn'],
+'Không tìm thấy':['Not found','Pa jwenn'],
+'hạ độ khớp tối thiểu rồi tìm lại':['lower the minimum match and search again','bese resanblans minimòm nan epi chèche ankò'],
+'Không có dòng nào khớp bộ lọc.':['No rows match the filter.','Pa gen liy ki koresponn ak filtre a.'],
+'Không có trong tổng nhập':['Not in goods received','Pa nan machandiz ki antre'],
+'Có trong tổng nhập':['In goods received','Nan machandiz ki antre'],
+'Không có':['Not there','Pa ladan'],
+'Lần nhập tìm được':['Receipts found','Antre ki jwenn'],
+'Tên (file định lượng)':['Name (quantity file)','Non (fichye kantite)'],
+'Tên trong tổng nhập':['Name in goods received','Non nan machandiz ki antre'],
+'Giá':['Price','Pri'],
+'Số hợp đồng':['Contract no.','Nimewo kontra'],
+'Ngày nhập':['Receipt date','Dat antre'],
+'Hiển thị {0} mã đầu, dùng ô lọc để tìm thêm. File Excel có đầy đủ.':['Showing the first {0} codes; use the filter to find more. The Excel file has everything.','Ap montre premye {0} kòd yo; sèvi ak filtre a pou jwenn plis. Fichye Excel la gen tout.'],
+'Đang tra {0} mã…':['Looking up {0} codes…','Ap chèche {0} kòd…'],
+'Kết quả':['Results','Rezilta'],
+'Kết Quả Tìm Kiếm':['Search Results','Rezilta Rechèch'],
+'Tên':['Name','Non'],
+'Giá thấp nhất':['Lowest price','Pri pi ba'],
+'Giá cao nhất':['Highest price','Pri pi wo'],
+'Nhập gần nhất':['Latest receipt','Dènye antre'],
+'Kết quả theo mã hàng (file định lượng)':['Results by item code (quantity file)','Rezilta pa kòd machandiz (fichye kantite)'],
+'Ket_qua_tim_theo_ten.xlsx':['Results_by_name.xlsx','Rezilta_pa_non.xlsx'],
+'Ket_qua_theo_ma_dinh_luong.xlsx':['Results_by_code.xlsx','Rezilta_pa_kod.xlsx'],
+'Không tạo được file: ':['Could not create the file: ','Pa t ka kreye fichye a: ']
+};
+function L(s){var a=arguments,d=LANG!=='vi'&&Object.prototype.hasOwnProperty.call(DICT,s)?DICT[s][LANG==='ht'?1:0]:s;return d.replace(/\{(\d)\}/g,function(_,i){return a[+i+1]})}
+var ST={},INFO=null;
+/* trạng thái giữ dạng hàm để đổi ngôn ngữ là vẽ lại được */
+function say(id,fn){ST[id]=fn;$(id).innerHTML=fn()}
+function eMsg(e){return esc(L(String(e&&e.message||e)))}
+function sayErr(id,e,pre){say(id,function(){return '<span class="err">'+L(pre||'Lỗi: ')+eMsg(e)+'</span>'})}
+function applyLang(){
+  document.documentElement.lang=LANG;document.title=L('Kiểm tra đầu vào nhập kho');
+  document.querySelectorAll('[data-i]').forEach(function(e){if(!e.dataset.i)e.dataset.i=e.textContent;e.textContent=L(e.dataset.i)});
+  document.querySelectorAll('[data-p]').forEach(function(e){if(!e.dataset.p)e.dataset.p=e.placeholder;e.placeholder=L(e.dataset.p)});
+  document.querySelectorAll('[data-lang]').forEach(function(b){var on=b.dataset.lang===LANG;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  setChip(INFO);Object.keys(ST).forEach(function(k){$(k).innerHTML=ST[k]()});
+  if($('res2').style.display!=='none')renderNames();
+  if($('res3').style.display!=='none')renderCodes();
+}
+document.querySelectorAll('[data-lang]').forEach(function(b){b.onclick=function(){LANG=b.dataset.lang;try{localStorage.setItem('qlts_lang',LANG)}catch(e){}applyLang()}});
+
+function $(i){return document.getElementById(i)}
+function gs(fn){var a=[].slice.call(arguments,1);return new Promise(function(ok,err){google.script.run.withSuccessHandler(ok).withFailureHandler(err).goi(window.QS||'',fn,a)})}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function sv(v){return v==null?'':String(v).trim()}
+function fN(n){return n===''||n==null?'':Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
+function iso(v){var d=v instanceof Date?v:(typeof v==='string'&&v.trim()?new Date(v):null);if(!d||isNaN(d))return '';d=new Date(d.getTime()+43200000);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function num(v){if(typeof v==='number')return v;var n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:''}
+function sheetRows(buf){var wb=XLSX.read(buf,{type:'array',cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null})}
+function findHead(rows,re,limit){for(var i=0;i<Math.min(rows.length,limit||40);i++)for(var j=0;j<rows[i].length;j++)if(re.test(sv(rows[i][j])))return [i,j];return null}
+
+/* tabs & dropzones */
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){
+  document.querySelectorAll('.tabs button,.panel').forEach(function(e){e.classList.remove('on')});b.classList.add('on');$(b.dataset.t).classList.add('on')}});
+function goTab(t){document.querySelector('.tabs button[data-t="'+t+'"]').click()}
+function wire(z,f,n,fn){
+  var dz=$(z),inp=$(f);
+  function pick(file){if(!file)return;$(n).removeAttribute('data-i');$(n).textContent=file.name;fn(file)}
+  inp.addEventListener('change',function(){pick(inp.files[0]);inp.value=''});
+  ['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add('on')})});
+  ['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove('on')})});
+  dz.addEventListener('drop',function(e){pick(e.dataTransfer.files[0])});
+}
+function setChip(i){INFO=i;var c=$('chip');if(i){c.className='chip ok';c.textContent=L('Tổng nhập: {0} dòng · {1} · {2}',i.rows.toLocaleString('en-US'),i.file,i.at)}else{c.className='chip warn';c.textContent=L('Chưa có dữ liệu tổng nhập')}}
+
+/* 1. tổng nhập → lưu vào Sheet */
+wire('z1','f1','n1',async function(f){
+  var pg=$('pg');say('s1',function(){return L('Đang đọc file…')});pg.style.display='none';
+  try{
+    var rows=sheetRows(await f.arrayBuffer());
+    var h=findHead(rows,/^equipment name$/i),hr=h?h[0]:7,hd=rows[hr]||[];
+    function col(re,d){for(var j=0;j<hd.length;j++)if(re.test(sv(hd[j])))return j;return d}
+    var c={stock:col(/^stock import/i,1),date:col(/^date import/i,2),imp:col(/^import code/i,5),name:col(/^equipment name/i,6),code:col(/^equipment code/i,7),unit:col(/^unit$/i,8),qty:col(/^quantity real import/i,10),price:col(/^price$/i,11),con:col(/^contract no/i,14),cd:col(/^contract date/i,15)};
+    var out=[];
+    for(var i=hr+1;i<rows.length;i++){var r=rows[i];if(typeof r[c.name]!=='string'||!r[c.name].trim())continue;
+      out.push([sv(r[c.stock]),iso(r[c.date]),sv(r[c.imp]),r[c.name].trim(),sv(r[c.code]),sv(r[c.unit]),num(r[c.qty]),num(r[c.price]),sv(r[c.con]),iso(r[c.cd])])}
+    if(!out.length)throw new Error('Không thấy dòng dữ liệu nào (cần cột Equipment name).');
+    var prog=function(){return L('Đang lưu vào Sheet… {0}/{1}',pg.value,out.length)};
+    pg.style.display='block';pg.max=out.length;pg.value=0;say('s1',prog);
+    await gs('tnInit');var start=2,CH=1500;
+    for(var k=0;k<out.length;k+=CH){await gs('tnChunk',start,out.slice(k,k+CH));start+=Math.min(CH,out.length-k);pg.value=Math.min(k+CH,out.length);say('s1',prog)}
+    var info=await gs('tnDone',f.name,out.length);pg.style.display='none';setChip(info);
+    say('s1',function(){return '<span class="ok">'+L('✔ Đã lưu {0} dòng vào tab TongNhap.',info.rows.toLocaleString('en-US'))+'</span> <span class="mut">'+L('Mở tab Tìm theo tên hoặc Tìm theo mã để dùng.')+'</span>'});
+  }catch(e){pg.style.display='none';sayErr('s1',e)}
+});
+
+/* 2. summary cost: ô trắng ở cột Product name */
+var names=[],S={names:[],codes:[]},TOT=/^total\b/i;
+function ctext(c){var v=c.value;if(v==null)return '';if(typeof v==='object'){if('result' in v)v=v.result;else if(v.richText)v=v.richText.map(function(x){return x.text}).join('');else if(v.text)v=v.text;else return ''}return v==null?'':String(v).trim()}
+function isWhite(c){var f=c.fill;if(!f||f.type!=='pattern'||f.pattern==='none')return true;var g=f.fgColor;if(!g)return true;if(g.argb)return /^(FF)?FFFFFF$/i.test(g.argb);if(g.theme!==undefined)return g.theme===0&&(g.tint||0)>=-0.01;if(g.indexed!==undefined)return g.indexed===9||g.indexed===64;return false}
+function nk(s){return s.toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+wire('z2','f2','n2',async function(f){
+  say('s2',function(){return L('Đang đọc…')});$('names').innerHTML='';$('go2').disabled=true;
+  try{
+    var wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+    var out=[],seen={},skipped=0,dups=0,blocks=0;
+    wb.worksheets.forEach(function(ws){var heads=[];ws.eachRow(function(row,r){row.eachCell(function(c,col){if(/^product\s*name$/i.test(ctext(c)))heads.push([r,col])})});
+      heads.forEach(function(h){blocks++;var blank=0;
+        for(var r=h[0]+1;r<=ws.rowCount;r++){var stop=false;for(var k=1;k<h[1];k++)if(TOT.test(ctext(ws.getCell(r,k))))stop=true;if(stop)break;
+          var c=ws.getCell(r,h[1]),t=ctext(c);if(!t){if(++blank>=3)break;continue}blank=0;
+          if(TOT.test(t))continue;if(!isWhite(c)){skipped++;continue}var key=nk(t);if(seen[key]){dups++;continue}seen[key]=1;out.push(t)}})});
+    if(!blocks)throw new Error('Không thấy ô nào ghi “Product name”.');
+    names=out;$('go2').disabled=!out.length;
+    say('s2',function(){return '<span class="ok">'+L('✔ Có {0} tên cần tìm',out.length)+'</span> <span class="mut">'+L('· bỏ {0} ô tô màu',skipped)+(dups?L(', {0} tên trùng',dups):'')+'</span>'});
+    $('names').innerHTML=out.map(function(x){return '<span>'+esc(x.length>50?x.slice(0,48)+'…':x)+'</span>'}).join('');
+  }catch(e){names=[];sayErr('s2',e)}
+});
+async function runNames(){
+  $('go2').disabled=true;say('s2',function(){return L('Đang tìm… (có thể mất vài chục giây)')});
+  try{
+    var r=await gs('searchNames',names,{th:+$('th').value,mx:+$('mx').value,rule:$('rule').value});
+    S.names=r.rows;$('res2').style.display='block';renderNames();
+    say('s2',function(){return '<span class="ok">'+L('✔ Xong.')+'</span> <span class="mut">'+L('Bỏ tick dòng sai rồi tải Excel.')+(r.sheetErr?'</span> <span class="err">'+L('Không ghi được tab {0}: ','KetQua')+esc(r.sheetErr)+'</span>':' '+L('Kết quả cũng được ghi vào tab {0}.','KetQua')+'</span>')});
+  }catch(e){sayErr('s2',e)}
+  $('go2').disabled=false;
+}
+
+/* hiển thị kết quả */
+function groupsOf(rows){var g=[];rows.forEach(function(r,i){if(r[1]!==''||!g.length)g.push([i,i]);else g[g.length-1][1]=i});return g}
+function stat(cls,v,l){return '<div class="sc '+cls+'"><b>'+v+'</b><span>'+L(l)+'</span></div>'}
+function thead(a){return '<table><thead><tr>'+a.map(function(x){return '<th>'+L(x)+'</th>'}).join('')+'</tr></thead><tbody>'}
+function renderNames(){
+  var rows=S.names,gr=groupsOf(rows),q=$('q2').value.trim().toLowerCase(),onlyNF=$('nf2').checked;
+  var total=gr.length,found=0,nf=0,ticked=0;
+  rows.forEach(function(r){if(r[2]==='')nf++;else{found++;if(r[10]===true)ticked++}});
+  $('st2').innerHTML=stat('a',total,'Tên cần tìm')+stat('g',found,'Mã tìm được')+stat('w',nf,'Tên không có kết quả')+stat('',ticked,'Dòng đã chọn');
+  var h=thead(['STT','Tên trong HĐ','Mã hàng','Tên tìm được','Giá đề xuất 1 SP','Độ khớp','Giá thấp – cao','Số lần nhập','Gần nhất','Lấy']),shown=0;
+  gr.forEach(function(g){
+    var part=rows.slice(g[0],g[1]+1),isNF=part[0][2]==='';
+    if(onlyNF&&!isNF)return;
+    if(q&&part.map(function(r){return r.join(' ')}).join(' ').toLowerCase().indexOf(q)<0)return;
+    shown++;var n=part.length;
+    part.forEach(function(r,k){var i=g[0]+k;
+      h+='<tr class="'+(k?'':'g')+'">'+(k?'':'<td class="gc" rowspan="'+n+'">'+r[0]+'</td><td class="gc" rowspan="'+n+'">'+esc(r[1])+(isNF?'':'<div class="sub">'+L('{0} mã khớp',n)+'</div>')+'</td>');
+      if(isNF)h+='<td colspan="8"><span class="pill nf">'+L('Không tìm thấy')+'</span> <span class="sub">'+L('hạ độ khớp tối thiểu rồi tìm lại')+'</span></td></tr>';
+      else{var sc=Math.round(r[5]*100),cl=sc>=80?'hi':sc>=60?'mid':'lo';
+        h+='<td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td class="n price">'+fN(r[4])+'</td><td><span class="pill '+cl+'">'+sc+'%</span></td><td class="n sub">'+(r[6]===''?'':fN(r[6])+' – '+fN(r[7]))+'</td><td class="n">'+r[8]+'</td><td class="sub">'+esc(r[9])+'</td><td><input type="checkbox" '+(r[10]===true?'checked':'')+' onchange="S.names['+i+'][10]=this.checked;renderStat2()"></td></tr>'}
+    });
+  });
+  $('tb2').innerHTML=shown?h+'</tbody></table>':'<div class="empty">'+L('Không có dòng nào khớp bộ lọc.')+'</div>';
+}
+function renderStat2(){var t=0;S.names.forEach(function(r){if(r[2]!==''&&r[10]===true)t++});var el=$('st2').lastChild;if(el)el.querySelector('b').textContent=t}
+function setAll(v){S.names.forEach(function(r){if(r[2]!=='')r[10]=v});renderNames()}
+var NFT='Không có trong tổng nhập'; /* máy chủ trả đúng câu này, chỉ dịch lúc hiển thị */
+function renderCodes(){
+  var rows=S.codes,gr=groupsOf(rows),q=$('q3').value.trim().toLowerCase(),onlyNF=$('nf3').checked;
+  var found=0,nf=0,lines=0;gr.forEach(function(g){if(rows[g[0]][3]===NFT)nf++;else{found++;lines+=g[1]-g[0]+1}});
+  $('st3').innerHTML=stat('a',gr.length,'Mã hàng')+stat('g',found,'Có trong tổng nhập')+stat('w',nf,'Không có')+stat('',lines,'Lần nhập tìm được');
+  var h=thead(['STT','Mã hàng','Tên (file định lượng)','Tên trong tổng nhập','Giá','Số hợp đồng','Ngày nhập']),shown=0,LIM=60;
+  gr.forEach(function(g){
+    var part=rows.slice(g[0],g[1]+1),isNF=part[0][3]===NFT;
+    if(onlyNF&&!isNF)return;
+    if(q&&part.map(function(r){return r.join(' ')}).join(' ').toLowerCase().indexOf(q)<0)return;
+    if(shown>=LIM)return;shown++;var n=part.length;
+    part.forEach(function(r,k){
+      h+='<tr class="'+(k?'':'g')+'">'+(k?'':'<td class="gc" rowspan="'+n+'">'+r[0]+'</td><td class="gc" rowspan="'+n+'">'+esc(r[1])+'</td><td class="gc" rowspan="'+n+'">'+esc(r[2])+'</td>');
+      if(isNF)h+='<td colspan="4"><span class="pill nf">'+L(NFT)+'</span></td></tr>';
+      else h+='<td>'+esc(r[3])+'</td><td class="n price">'+fN(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+esc(r[6])+'</td></tr>';
+    });
+  });
+  $('tb3').innerHTML=shown?h+'</tbody></table>':'<div class="empty">'+L('Không có dòng nào khớp bộ lọc.')+'</div>';
+  if(shown>=LIM&&!q&&!onlyNF)$('tb3').insertAdjacentHTML('beforeend','<div class="empty sub">'+L('Hiển thị {0} mã đầu, dùng ô lọc để tìm thêm. File Excel có đầy đủ.',LIM)+'</div>');
+}
+
+/* 3. file định lượng */
+wire('z3','f3','n3',async function(f){
+  say('s3',function(){return L('Đang đọc…')});
+  try{
+    var rows=sheetRows(await f.arrayBuffer());
+    var h=findHead(rows,/^merchandise code$/i,30),hr=h?h[0]:5,cc=h?h[1]:1,nc=-1;
+    (rows[hr]||[]).forEach(function(v,j){if(nc<0&&/^merchandise name$/i.test(sv(v)))nc=j});if(nc<0)nc=cc+1;
+    var list=[],seen={};
+    for(var i=hr+1;i<rows.length;i++){var code=sv(rows[i][cc]);if(!code||seen[code])continue;seen[code]=1;list.push({code:code,name:sv(rows[i][nc])})}
+    if(!list.length)throw new Error('Không thấy mã hàng nào ở cột B.');
+    say('s3',function(){return L('Đang tra {0} mã…',list.length)});
+    var r=await gs('lookupCodes',list,{maxLines:+$('ml').value||0});
+    S.codes=r.rows;$('res3').style.display='block';renderCodes();
+    say('s3',function(){return '<span class="ok">'+L('✔ Xong.')+'</span> '+(r.sheetErr?'<span class="err">'+L('Không ghi được tab {0}: ','KetQua_DinhLuong')+esc(r.sheetErr)+'</span>':'<span class="mut">'+L('Kết quả cũng được ghi vào tab {0}.','KetQua_DinhLuong')+'</span>')});
+  }catch(e){sayErr('s3',e)}
+});
+
+/* tải Excel (tiêu đề theo ngôn ngữ đang chọn) */
+async function saveXlsx(file,title,head,rows,widths,mergeCols,fmts){
+  var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(L('Kết quả'));ws.columns=widths.map(function(w){return {width:w}});
+  var hf={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F2A44'}},gf={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1F3F7'}},ln={style:'thin',color:{argb:'FFB9C2D3'}},bd={top:ln,left:ln,bottom:ln,right:ln};
+  ws.getCell('A1').value=L(title);ws.getCell('A1').font={bold:true,size:14};
+  head.forEach(function(t,i){var c=ws.getRow(3).getCell(i+1);c.value=L(t);c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=hf;c.border=bd;c.alignment={wrapText:true,vertical:'middle'}});
+  var starts=[];
+  rows.forEach(function(row,k){if(row[1]!=='')starts.push(k);row.forEach(function(v,i){var c=ws.getCell(4+k,i+1);c.value=v===''?null:v;c.border=bd;c.alignment={vertical:'top',wrapText:true};if(mergeCols.indexOf(i+1)>=0)c.fill=gf;if(fmts[i])c.numFmt=fmts[i]})});
+  starts.forEach(function(st,g){var en=(g+1<starts.length?starts[g+1]:rows.length)-1;if(en>st)mergeCols.forEach(function(c){ws.mergeCells(4+st,c,4+en,c)})});
+  ws.views=[{state:'frozen',ySplit:3}];
+  var buf=await wb.xlsx.writeBuffer();
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=L(file);document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},3000);
+}
+async function dlNames(){
+  var out=[],stt='',nm='',first={};
+  S.names.forEach(function(r){if(r[0]!==''){stt=r[0];nm=r[1]}
+    if(r[2]===''){out.push([stt,nm,'',L('Không tìm thấy'),'','','','','','']);return}
+    if(r[10]!==true)return;var f=!first[stt];first[stt]=1;out.push([f?stt:'',f?nm:''].concat(r.slice(2,10)))});
+  try{await saveXlsx('Ket_qua_tim_theo_ten.xlsx','Kết Quả Tìm Kiếm',['STT','Tên trong HĐ','Mã hàng','Tên','Giá đề xuất 1 sản phẩm','Độ khớp','Giá thấp nhất','Giá cao nhất','Số lần nhập','Nhập gần nhất'],out,[7,44,14,60,20,10,16,16,12,14],[1,2],{4:'#,##0.00',5:'0%',6:'#,##0.00',7:'#,##0.00'})}
+  catch(e){sayErr('s2',e,'Không tạo được file: ')}
+}
+async function dlCodes(){
+  var out=S.codes.map(function(r){return r[3]===NFT?r.slice(0,3).concat(L(NFT),r.slice(4)):r});
+  try{await saveXlsx('Ket_qua_theo_ma_dinh_luong.xlsx','Kết quả theo mã hàng (file định lượng)',['STT','Mã hàng','Tên (file định lượng)','Tên trong tổng nhập','Giá','Số hợp đồng','Ngày nhập'],out,[7,14,44,60,16,34,14],[1,2,3],{4:'#,##0.00'})}
+  catch(e){sayErr('s3',e,'Không tạo được file: ')}
+}
+applyLang();
+gs('getStatus').then(setChip);
+/* tab import chỉ hiện với admin; máy chủ cũng từ chối lệnh import của người khác */
+gs('quyen').then(function(q){if(q&&q.admin){$('tabTN').hidden=false;$('p1').hidden=false}}).catch(function(){});
+</script>
+</body>
+</html>
