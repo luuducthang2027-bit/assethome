@@ -249,7 +249,7 @@ function saveToolAccounts_(acc) {
   PropertiesService.getScriptProperties().setProperty('TOOL_ACCOUNTS', JSON.stringify(clean));
   return { ok: true };
 }
-var PORTAL_ROLE_APPS = ['kho', 'phieu'];   // tool tự nhận quyền admin theo vai trò trang chủ → không cần gửi mật khẩu
+var PORTAL_ROLE_APPS = ['kho', 'phieu', 'tram'];   // tool tự nhận quyền admin theo vai trò trang chủ → không cần gửi mật khẩu
 function toolCred_(me, app) {
   app = String(app || '');
   if (!canUse_(me, app)) return { ok: false, error: 'NO_ACCESS' };
