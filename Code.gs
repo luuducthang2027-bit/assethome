@@ -250,7 +250,7 @@ function saveToolAccounts_(acc) {
   return { ok: true };
 }
 var PORTAL_ROLE_APPS = ['kho', 'phieu', 'tram', 'treo'];   // tool tự nhận quyền admin theo vai trò trang chủ → không cần gửi mật khẩu
-var NO_CRED_APPS = ['kho'];   // tool kho kiểm tra thẳng vai trò + phiên AssetHome: không bao giờ gửi mật khẩu ra trình duyệt, kể cả cho người dùng thường
+var NO_CRED_APPS = ['kho', 'treo', 'luong', 'pending'];   // tool kho kiểm tra thẳng vai trò + phiên AssetHome: không bao giờ gửi mật khẩu ra trình duyệt, kể cả cho người dùng thường
 function toolCred_(me, app) {
   app = String(app || '');
   if (!canUse_(me, app)) return { ok: false, error: 'NO_ACCESS' };

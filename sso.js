@@ -62,8 +62,7 @@
     // Pending giao hàng
     ycxuat:  { type: FORM, ready: function () { var f = $('#lform'); return f && visible(f) && $('#lu') && $('#lp') && f; },
                go: function (c) { setVal($('#lu'), c.user); setVal($('#lp'), c.pass); submitForm($('#lform')); } },
-    pending: { type: FORM, ready: function () { var f = $('#lf'); return f && visible(f) && f.querySelector('[name=u]') && f; },
-               go: function (c) { var f = $('#lf'); setVal(f.querySelector('[name=u]'), c.user); setVal(f.querySelector('[name=p]'), c.pass); submitForm(f); } },
+    pending: { type: HOOK, ready: function () { var f = $('#lf'); return f && visible(f) && typeof window.qltsSSO === 'function'; } },
     // Báo cáo biên bản bàn giao (tài khoản tạo trong app)
     bienban: { type: FORM, ready: function () { var f = $('#login'); return f && visible(f) && $('#ma') && !$('#lgb').disabled && f; },
                go: function (c) { setVal($('#lu'), c.user); setVal($('#ma'), c.pass); submitForm($('#login')); } },
