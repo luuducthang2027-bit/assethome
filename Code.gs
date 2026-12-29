@@ -93,10 +93,10 @@ function doPost(e) {
     if (a === 'bkNow') { logAcc_(me, 'backup', '', String(b.name || '')); var br = bkRun_(String(b.name || '')); return json_(br.busy ? { ok: false, error: 'Đang có lượt sao lưu khác chạy, thử lại sau vài phút' } : bkStatus_()); }
     lock.waitLock(30000);
     if (a === 'listUsers') return json_({ ok: true, users: allUsers_().map(pub_) });
-    if (a === 'saveUser') { var su = saveUser_(b.user, b.token); if (su.ok) logAcc_(me, 'saveUser', '', String(b.user && b.user.username || '')); return json_(su); }
+    if (a === 'saveUser') { var ra2 = reauth_(me, b.pw); if (!ra2.ok) return json_(ra2); var su = saveUser_(b.user, b.token); if (su.ok) logAcc_(me, 'saveUser', '', String(b.user && b.user.username || '') + ' · ' + (b.user && b.user.role === 'admin' ? 'admin' : 'user')); return json_(su); }
     if (a === 'getToolAccounts') return json_({ ok: true, accounts: toolAccounts_() });
-    if (a === 'saveToolAccounts') { var sa = saveToolAccounts_(b.accounts); if (sa.ok) logAcc_(me, 'saveToolAcc'); return json_(sa); }
-    if (a === 'deleteUser') { var du = deleteUser_(me, b.username); if (du.ok) logAcc_(me, 'deleteUser', '', String(b.username || '')); return json_(du); }
+    if (a === 'saveToolAccounts') { var ra1 = reauth_(me, b.pw); if (!ra1.ok) return json_(ra1); var sa = saveToolAccounts_(b.accounts); if (sa.ok) logAcc_(me, 'saveToolAcc'); return json_(sa); }
+    if (a === 'deleteUser') { var ra3 = reauth_(me, b.pw); if (!ra3.ok) return json_(ra3); var du = deleteUser_(me, b.username); if (du.ok) logAcc_(me, 'deleteUser', '', String(b.username || '')); return json_(du); }
     if (a === 'accessLog') return json_(accessLog_(b));
     if (a === 'saveContacts') { var sc = saveContacts_(b.contacts); if (sc.ok) logAcc_(me, 'saveContacts', '', String(sc.count)); return json_(sc); }
     if (a === 'getWaConfig') return json_({ ok: true, cfg: waCfg_(true) });
@@ -250,10 +250,11 @@ function saveToolAccounts_(acc) {
   return { ok: true };
 }
 var PORTAL_ROLE_APPS = ['kho', 'phieu', 'tram'];   // tool tự nhận quyền admin theo vai trò trang chủ → không cần gửi mật khẩu
+var NO_CRED_APPS = ['kho'];   // tool kho kiểm tra thẳng vai trò + phiên AssetHome: không bao giờ gửi mật khẩu ra trình duyệt, kể cả cho người dùng thường
 function toolCred_(me, app) {
   app = String(app || '');
   if (!canUse_(me, app)) return { ok: false, error: 'NO_ACCESS' };
-  if (me.role === 'admin' && PORTAL_ROLE_APPS.indexOf(app) > -1) return { ok: false, error: 'PORTAL_ROLE' };
+  if (NO_CRED_APPS.indexOf(app) > -1 || (me.role === 'admin' && PORTAL_ROLE_APPS.indexOf(app) > -1)) return { ok: false, error: 'PORTAL_ROLE' };
   var list = toolAccounts_()[app] || [];
   if (!list.length) return { ok: false, error: 'NO_ACCOUNT' };
   var pick = links_(me)[app], acc = null;
@@ -303,13 +304,18 @@ function saveUser_(x, tok) {
   if (!/^[a-z0-9._-]{3,30}$/.test(name)) return { ok: false, error: 'Tên đăng nhập 3–30 ký tự: chữ thường, số, . _ -' };
   var apps = x.apps === '*' ? '*' : (x.apps || []).join(',');
   var role = x.role === 'admin' ? 'admin' : 'user';
+  if (role === 'admin' && x.password && !(/[a-z]/i.test(String(x.password)) && /\d/.test(String(x.password)))) return { ok: false, error: 'Mật khẩu admin cần có cả chữ và số' };
   var sh = sheet_(SH_USERS), u = findUser_(name);
+  if (u && u.role === 'admin' && (role !== 'admin' || x.active === false)) {
+    var left = allUsers_().filter(function (o) { return o.role === 'admin' && o.active && o.username !== name; }).length;
+    if (!left) return { ok: false, error: 'Phải còn ít nhất một tài khoản admin đang hoạt động' };
+  }
   if (!u) {
     if (String(x.password || '').length < minPw_(role)) return { ok: false, error: 'Mật khẩu cần ít nhất ' + minPw_(role) + ' ký tự' };
     var salt = Utilities.getUuid();
-    sh.appendRow([name, salt, hash2_(salt, x.password), x.name || name, role, apps, !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {}), x.wa ? "'" + normPhone_(x.wa) : '']);
+    sh.appendRow([name, salt, hash2_(salt, x.password), safe_(String(x.name || name).slice(0, 80)), role, safe_(apps), !!x.canImport, x.active !== false, new Date(), '', JSON.stringify(x.links || {}), x.wa ? "'" + normPhone_(x.wa) : '']);
   } else {
-    sh.getRange(u._row, 4, 1, 5).setValues([[x.name || name, role, apps, !!x.canImport, x.active !== false]]);
+    sh.getRange(u._row, 4, 1, 5).setValues([[safe_(String(x.name || name).slice(0, 80)), role, safe_(apps), !!x.canImport, x.active !== false]]);
     sh.getRange(u._row, 11).setValue(JSON.stringify(x.links || {}));
     if (x.wa != null) { if (sh.getRange(1, 12).getValue() !== 'wa') sh.getRange(1, 12).setValue('wa').setFontWeight('bold'); sh.getRange(u._row, 12).setValue(normPhone_(x.wa) ? "'" + normPhone_(x.wa) : ''); }
     if (x.password) {
@@ -345,7 +351,7 @@ function importChunk_(me, b) {
   if (b.mode === 'replace') {
     if (tmp) ss.deleteSheet(tmp);
     tmp = ss.insertSheet(tmpName);
-    tmp.getRange(1, 1, 1, width).setValues([b.header]).setFontWeight('bold');
+    tmp.getRange(1, 1, 1, width).setNumberFormat('@').setValues([safeRow_(b.header.map(function (h) { return String(h == null ? '' : h); }))]).setFontWeight('bold');
     tmp.setFrozenRows(1);
     PropertiesService.getScriptProperties().setProperty('batch_' + b.type, b.batch);
   } else {
@@ -370,7 +376,7 @@ function importDone_(me, b) {
   tmp.setName(name);
   tmp.getRange(1, width_(tmp) + 2).setValue('Cập nhật: ' + Utilities.formatDate(new Date(), 'America/Port-au-Prince', 'dd/MM/yyyy HH:mm') + ' · ' + me.username + ' · ' + b.file);
   sheet_(SH_LOG).insertRowAfter(1);
-  sheet_(SH_LOG).getRange(2, 1, 1, 9).setValues([[new Date(), me.username, b.type, b.typeName || '', b.file, Number(b.rows) || 0, b.status || 'OK', b.note || '', b.batch || '']]);
+  sheet_(SH_LOG).getRange(2, 1, 1, 9).setValues([safeRow_([new Date(), me.username, b.type, b.typeName || '', b.file, Number(b.rows) || 0, b.status || 'OK', b.note || '', b.batch || ''])]);
   logAcc_(me, 'import', '', (b.type || '') + ' · ' + (b.file || '') + ' · ' + (Number(b.rows) || 0));
   return { ok: true };
 }
@@ -411,6 +417,17 @@ function hash_(salt, pw) {
 }
 function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+/** Chống chèn công thức vào Google Sheet: chuỗi bắt đầu bằng = + - @ bị Sheet hiểu là công thức (có thể gửi dữ liệu ra ngoài).
+ *  Thêm dấu ' phía trước để ô luôn là chữ. Mọi chuỗi do người dùng/khách gõ vào đều phải qua hàm này trước khi ghi vào Sheet. */
+function safe_(v) { return (typeof v === 'string' && /^[=+\-@\t\r]/.test(v)) ? "'" + v : v; }
+function safeRow_(a) { return a.map(safe_); }
+/** Xác nhận lại mật khẩu của chính admin trước các thao tác nhạy cảm (tạo/sửa/xóa tài khoản, tài khoản liên kết tool). Sai 5 lần/15 phút thì tạm khóa. */
+function reauth_(me, pw) {
+  var c = CacheService.getScriptCache(), k = 'ra_' + me.username, n = Number(c.get(k) || 0);
+  if (n >= 5) return { ok: false, error: 'Nhập sai mật khẩu xác nhận quá 5 lần, thử lại sau 15 phút' };
+  if (!pw || !checkPw_(me, String(pw))) { c.put(k, String(n + 1), 900); logAcc_(me, 'reauth_fail'); Utilities.sleep(600); return { ok: false, error: 'Mật khẩu xác nhận không đúng' }; }
+  c.remove(k); return { ok: true };
+}
 
 
 /* ---------------- Nhật ký truy cập (mọi người dùng) ---------------- */
@@ -418,7 +435,7 @@ var DEV = '';
 function logAcc_(u, action, app, detail) {
   try {
     var sh = ss_().getSheetByName(SH_ACC) || ensureSheet_(SH_ACC, ACC_COLS);
-    sh.appendRow([new Date(), u && u.username || '', u && u.name || '', action, String(app || '').slice(0, 40), String(detail || '').slice(0, 200), DEV]);
+    sh.appendRow(safeRow_([new Date(), u && u.username || '', u && u.name || '', action, String(app || '').slice(0, 40), String(detail || '').slice(0, 200), DEV]));
     var n = sh.getLastRow();
     if (n > ACC_MAX_ROWS) sh.deleteRows(2, 5000);
   } catch (e) {}
@@ -476,7 +493,7 @@ function saveContacts_(list) {
     var c = list[i] || {}, ph = normPhone_(c.phone), nm = String(c.name || '').trim().slice(0, 60);
     if (!nm && !ph) continue;
     if (!nm || ph.length < 8) return { ok: false, error: 'Dòng ' + (i + 1) + ': cần tên và số có mã nước (vd 509…)' };
-    rows.push([nm, "'" + ph, String(c.unit || '').slice(0, 60), String(c.note || '').slice(0, 120)]);
+    rows.push(safeRow_([nm, "'" + ph, String(c.unit || '').slice(0, 60), String(c.note || '').slice(0, 120)]));
   }
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {

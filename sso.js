@@ -45,8 +45,7 @@
   var SEED = 'seed', FORM = 'form';
   var TOOLS = {
     // Tài sản trạm (tram): nhận thẳng phiên và vai trò AssetHome, không có tài khoản riêng
-    // Tồn kho chi nhánh: mật khẩu admin lưu sessionStorage 'nt-adm'
-    kho:     { type: SEED, has: function () { return !!sget('nt-adm'); }, seed: function (c) { sset('nt-adm', c.pass); } },
+    // Tồn kho chi nhánh: đã bỏ mật khẩu admin riêng; tool tự nhận vai trò admin từ phiên AssetHome (máy chủ kiểm tra), không cần cấp tài khoản liên kết
     // BCCS: khoá admin = sha256(user:pass)
     treo:    { type: SEED, has: function () { return !!sget('gdt_adm'); }, seed: async function (c) { sset('gdt_adm', await sha256hex(c.user + ':' + c.pass)); } },
     // Lương Dumez

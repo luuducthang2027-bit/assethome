@@ -523,7 +523,24 @@ var DEVICE = (function(){ var u=navigator.userAgent||'';
   var mob=/Mobi|Android|iPhone|iPad/i.test(u), os=/Windows/i.test(u)?'Windows':/Android/i.test(u)?'Android':/iPhone|iPad|iOS/i.test(u)?'iOS':/Mac/i.test(u)?'Mac':/Linux/i.test(u)?'Linux':'?';
   var br=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'?';
   return (mob?'Mobile':'PC')+' · '+os+' · '+br; })();
+/* Xác nhận lại mật khẩu trước các thao tác nhạy cảm (tạo/sửa/xóa tài khoản, tài khoản liên kết tool) — chống dùng phiên bị lộ để tạo tài khoản admin ngầm */
+var REAUTH_ACTIONS = {saveUser:1, deleteUser:1, saveToolAccounts:1};
+function askAdminPw(){
+  return new Promise(function(res, rej){
+    var w=document.createElement('div'); w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true');
+    w.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(28,25,23,.62)';
+    w.innerHTML='<form style="background:#fff;color:#1C1917;border-radius:14px;max-width:380px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:inherit"><h3 style="margin:0 0 8px;font-size:17px"></h3><p style="margin:0 0 14px;font-size:13px;color:#57534E"></p><input type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #D6D3D1;border-radius:9px;font-size:15px"><div style="display:flex;gap:8px;margin-top:14px"><button type="button" data-c style="flex:1;padding:11px;border-radius:9px;border:1px solid #D6D3D1;background:#fff;cursor:pointer;font:inherit"></button><button type="submit" style="flex:1;padding:11px;border-radius:9px;border:0;background:#C2410C;color:#fff;cursor:pointer;font:inherit;font-weight:600"></button></div></form>';
+    w.querySelector('h3').textContent=t('Xác nhận mật khẩu');
+    w.querySelector('p').textContent=t('Nhập lại mật khẩu của bạn để thực hiện thao tác này.');
+    w.querySelector('[data-c]').textContent=t('Hủy'); w.querySelector('[type=submit]').textContent=t('Xác nhận');
+    document.body.appendChild(w); var inp=w.querySelector('input'); inp.focus();
+    function close(){ if(w.parentNode) w.parentNode.removeChild(w); }
+    w.querySelector('[data-c]').onclick=function(){ close(); var e=new Error(t('Đã hủy')); e.cancel=true; rej(e); };
+    w.querySelector('form').onsubmit=function(ev){ ev.preventDefault(); var v=inp.value; if(!v) return; close(); res(v); };
+  });
+}
 function api(action, data){
+  if(API_URL && REAUTH_ACTIONS[action] && !(data && data.pw)) return askAdminPw().then(function(pw){ return api(action, Object.assign({pw:pw}, data||{})); });
   var body = Object.assign({action:action, token: session ? session.token : '', dev: DEVICE}, data||{});
   if(!API_URL) return demoApi(body);
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
